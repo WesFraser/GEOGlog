@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GEOGlog</title>
+<meta name="claude:search" content="GEOGlog is a field app for recording sedimentary logs bed by bed on a phone at the outcrop. Each unit takes a bed thickness, a roundness slider, fifty clast measurements with grain-size statistics, a lithology and deposit-type picker, and a clast- or matrix-supported choice. The log is drawn as a graphic column and as a print-ready final log with scale, grain-size axis, structure and fossil columns and a key, exported to PDF, with clasts, contacts and way-up arrow, and exports as CSV, JSON, SVG or PNG. Position can be pasted, read from photo metadata, or read from a photo of a handheld GPS screen and checked before saving. Similar to a geological field notebook or stratigraphic logging sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f3,#111519);--card:light-dark(#ffffff,#1a2027);--ink:light-dark(#1b2129,#e9ecef);--mute:light-dark(#5b6570,#9aa5b1);--line:light-dark(#d9dcdf,#2f3842);--sea:#12355b;--sea2:light-dark(#12355b,#1d4a7a);--ochre:#e0a526;--ochre-ink:#1b1400;--bad:light-dark(#b3261e,#ff8a80);--ok:light-dark(#1d6b3a,#7fd69b);--rock:light-dark(#efe7d6,#3a352b);--matrix:light-dark(#f6efdf,#2c2a24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--sea);color:#fff;padding:12px 16px 0}
+header .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:1100px;margin:0 auto}
+h1{font-size:22px;line-height:1.05;margin:0;font-weight:800;flex:1}
+#sync{font-size:13px;opacity:.85}
+nav{display:flex;gap:4px;max-width:1100px;margin:10px auto 0;overflow-x:auto}
+nav button{background:transparent;color:#fff;border:0;border-bottom:4px solid transparent;border-radius:0;padding:10px 14px;font-weight:600;min-height:44px;opacity:.8}
+nav button[aria-selected=true]{border-color:var(--ochre);opacity:1}
+main{max-width:1100px;margin:0 auto;padding:16px}
+section[hidden]{display:none}
+h2{font-size:20px;margin:18px 0 8px;line-height:1.1}
+h3{font-size:16px;margin:14px 0 6px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+.hint{font-size:13px;color:var(--mute);font-weight:400}
+input,select,textarea,button{font:inherit;font-size:16px;color:inherit}
+input[type=text],input[type=number],input[type=date],select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);min-height:44px}
+textarea{min-height:70px}
+button{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+button.pri{background:var(--ochre);color:var(--ochre-ink);border-color:var(--ochre)}
+button.danger{color:var(--bad)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--ochre);outline-offset:1px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}
+@media(max-width:520px){.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg label{margin:0;flex:1;min-width:120px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;text-align:center;padding:11px 8px;font-weight:600;cursor:pointer;background:var(--card)}
+.seg input:checked+span{background:var(--sea2);color:#fff}
+.seg input:focus-visible+span{outline:3px solid var(--ochre);outline-offset:-3px}
+.chk{display:flex;gap:10px;align-items:center;font-weight:600;margin:8px 0;min-height:44px}
+.chk input{width:24px;height:24px;accent-color:var(--sea2)}
+input[type=range]{width:100%;height:44px;accent-color:var(--ochre)}
+.ticks{display:grid;grid-template-columns:repeat(6,1fr);font-size:12px;color:var(--mute);text-align:center;line-height:1.2}
+.big{font-size:22px;font-weight:800}
+.units .u{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center}
+.units .sw{width:44px;height:44px;border-radius:6px;border:1px solid var(--line);overflow:hidden}
+.units .t{font-weight:700}
+.units .s{font-size:13px;color:var(--mute)}
+.clasts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+@media(min-width:700px){.clasts{grid-template-columns:repeat(10,minmax(0,1fr))}}
+.clasts div{position:relative}
+.clasts small{position:absolute;left:5px;top:2px;font-size:10px;color:var(--mute);pointer-events:none}
+.clasts input{padding:14px 4px 4px;text-align:center;min-height:46px}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.stats div{background:var(--bg);border-radius:8px;padding:8px 10px}
+.stats b{display:block;font-size:18px}
+.stats span{font-size:12px;color:var(--mute)}
+.hist{display:flex;align-items:flex-end;gap:2px;height:80px;margin-top:8px}
+.hist div{flex:1;background:var(--sea2);border-radius:2px 2px 0 0;position:relative}
+.histx{display:flex;gap:2px;font-size:10px;color:var(--mute)}
+.histx span{flex:1;text-align:center}
+.photos{display:flex;gap:8px;flex-wrap:wrap}
+.photos figure{margin:0;width:110px}
+.photos img{width:110px;height:110px;object-fit:cover;border-radius:8px;display:block;border:1px solid var(--line)}
+.photos figcaption{font-size:11px;color:var(--mute)}
+.msg{font-size:14px;padding:8px 10px;border-radius:8px;background:var(--bg);margin:6px 0}
+.msg.err{color:var(--bad)}
+#drawWrap{background:#fff;border-radius:12px;border:1px solid var(--line);overflow:auto;padding:8px}
+#drawWrap svg{display:block;margin:0 auto}
+dialog{border:0;border-radius:14px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog .in{padding:16px}
+pre{overflow:auto;background:var(--bg);padding:10px;border-radius:8px;font-size:12px;max-height:240px}
+.sticky{position:sticky;bottom:0;background:var(--bg);padding:10px 0;border-top:1px solid var(--line);margin-top:16px}
+.note{font-size:13px;color:var(--mute)}
+.chipset{display:flex;flex-wrap:wrap;gap:6px}.chip{display:inline-flex;align-items:center;gap:6px;margin:0;padding:6px 10px 6px 6px;border:1px solid var(--line);border-radius:22px;background:var(--card);font-weight:500;font-size:14px;min-height:40px;cursor:pointer}
+.chip input{position:absolute;opacity:0;width:1px;height:1px}.chip svg{background:#fff;border-radius:4px}.chip:has(input:checked){background:var(--sea2);color:#fff;border-color:var(--sea2)}.chip:has(input:focus-visible){outline:3px solid var(--ochre)}
+#finalWrap{background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px;overflow:auto;max-height:80vh}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+</style>
+</head>
+<body>
+<header>
+ <div class="row"><h1>GEOGlog</h1><span id="sync">Starting…</span></div>
+ <div class="row" style="margin-top:8px">
+  <select id="logSel" aria-label="Current log" style="flex:1;color:var(--ink)"></select>
+  <button id="newLog" class="pri">New log</button>
+ </div>
+ <nav role="tablist">
+  <button role="tab" data-tab="site" aria-selected="true">Site &amp; GPS</button>
+  <button role="tab" data-tab="units">Units</button>
+  <button role="tab" data-tab="draw">Log drawing</button>
+  <button role="tab" data-tab="export">Export</button>
+ </nav>
+</header>
+<main>
+<p id="empty" class="card" hidden>No logs yet. Tap <b>New log</b> to start one.</p>
+
+<section id="tab-site">
+ <div class="card">
+  <div class="grid2">
+   <div><label for="f_name">Log name</label><input type="text" id="f_name" data-f="name"></div>
+   <div><label for="f_date">Date</label><input type="date" id="f_date" data-f="date"></div>
+  </div>
+  <label for="f_site">Locality</label><input type="text" id="f_site" data-f="site" placeholder="e.g. Playa del Algarrobico, north cliff">
+  <label for="f_logger">Logged by</label><input type="text" id="f_logger" data-f="logger">
+ </div>
+
+ <h2>Location</h2>
+ <div class="card">
+  <div class="bar"><button id="gpsBtn" class="pri">Use device GPS</button><span class="note" id="gpsNote"></span></div>
+  <div class="bar" id="gpsShotBar" hidden style="margin-top:10px"><label style="margin:0"><input type="file" accept="image/*" capture="environment" id="gpsShot" class="vh"><span class="btnlike">Photograph a GPS screen</span></label><span class="note">Claude reads the position; you check it before it is saved.</span></div>
+  <label for="f_paste">Or paste coordinates <span class="hint">decimal "36.98, -1.92", DMS, or a Google/Apple Maps link</span></label>
+  <div class="bar"><input type="text" id="f_paste" style="flex:1"><button id="pasteBtn">Set</button></div>
+  <div class="grid2">
+   <div><label for="f_lat">Latitude (°N, WGS84)</label><input type="number" step="any" id="f_lat" data-f="lat" inputmode="decimal"></div>
+   <div><label for="f_lon">Longitude (°E, west negative)</label><input type="number" step="any" id="f_lon" data-f="lon" inputmode="decimal"></div>
+   <div><label for="f_acc">Horizontal accuracy (m)</label><input type="number" step="any" id="f_acc" data-f="acc" inputmode="decimal"></div>
+   <div><label for="f_alt">Elevation (m)</label><input type="number" step="any" id="f_alt" data-f="alt" inputmode="decimal"></div>
+  </div>
+  <p class="note" id="gpsSrc"></p>
+  <p class="note" id="mapLink"></p>
+ </div>
+
+ <h2>Sequence</h2>
+ <div class="card">
+  <label>Which end of the sequence does this exposure show?</label>
+  <label class="chk"><input type="checkbox" id="f_base" data-f="baseExposed"> Base of sequence exposed</label>
+  <label class="chk"><input type="checkbox" id="f_top" data-f="topExposed"> Top of sequence exposed</label>
+  <label>Way up</label>
+  <div class="seg" role="radiogroup">
+   <label><input type="radio" name="wayup" value="correct" data-f="wayUp"><span>Correct way up</span></label>
+   <label><input type="radio" name="wayup" value="inverted" data-f="wayUp"><span>Inverted</span></label>
+   <label><input type="radio" name="wayup" value="unknown" data-f="wayUp"><span>Not known</span></label>
+  </div>
+  <label for="f_wayev">Way-up evidence <span class="hint">e.g. grading, imbrication, scours, geopetals</span></label>
+  <input type="text" id="f_wayev" data-f="wayEvidence">
+  <label for="f_notes">Notes</label><textarea id="f_notes" data-f="notes"></textarea>
+ </div>
+
+ <h2>Exposure photos</h2>
+ <div class="card">
+  <div class="bar">
+   <label class="pri" style="margin:0"><input type="file" accept="image/*" capture="environment" id="logCam" class="vh"><span class="btnlike">Take photo</span></label>
+   <label style="margin:0"><input type="file" accept="image/*" multiple id="logPick" class="vh"><span class="btnlike">Choose from library</span></label>
+  </div>
+  <div class="photos" id="logPhotos"></div>
+ </div>
+ <div class="bar" style="margin-top:20px"><button id="delLog" class="danger">Delete this log</button></div>
+</section>
+
+<section id="tab-units" hidden>
+ <p class="note">Units are numbered from the bottom of the exposure upward. The highest is listed first, as on a log.</p>
+ <div class="bar"><button id="addUnit" class="pri">Add unit on top</button><span class="note" id="totTh"></span></div>
+ <div class="units" id="unitList"></div>
+</section>
+
+<section id="tab-draw" hidden>
+ <div class="bar">
+  <label class="chk" style="margin:0"><input type="checkbox" id="stratOrder"> Draw in stratigraphic order (flip if inverted)</label>
+  <label style="margin:0" for="zoom">Vertical scale</label>
+  <input type="range" id="zoom" min="0.3" max="20" step="0.1" value="4" style="width:160px">
+  <span class="note" id="zoomLbl"></span>
+ </div>
+ <div id="drawWrap"></div>
+ <p class="note">Column width follows median clast size (D50), or the grain-size class you set where fewer than 5 clasts are measured. Clasts are drawn from the sizes you entered, to the vertical scale, with shape from the roundness slider.</p>
+</section>
+
+<section id="tab-export" hidden>
+ <div class="card">
+  <h3>This log</h3>
+  <div class="bar">
+   <button data-x="units-csv">Units CSV</button>
+   <button data-x="clasts-csv">Clasts CSV</button>
+   <button data-x="json">Log JSON</button>
+   <button data-x="svg">Drawing SVG</button>
+   <button data-x="png">Drawing PNG</button>
+  </div>
+  <h3>Final log (print-ready)</h3>
+  <div class="bar"><label for="fScale" style="margin:0">Scale</label><select id="fScale" style="width:auto"><option value="10">1:10</option><option value="20" selected>1:20</option><option value="50">1:50</option><option value="100">1:100</option></select>
+   <label class="chk" style="margin:0"><input type="checkbox" id="fRestore" checked> Restore inverted sequence to stratigraphic order</label></div>
+  <div class="bar" style="margin-top:8px"><button data-fx="pdf" class="pri">Final log PDF (A4)</button><button data-fx="svg">Final log SVG</button><button data-fx="png">Final log PNG (300 dpi)</button></div>
+  <div id="finalWrap" style="margin-top:10px"></div>
+  <h3>All logs</h3>
+  <div class="bar"><button data-x="all-units-csv">All units CSV</button><button data-x="all-clasts-csv">All clasts CSV</button><button data-x="all-json">Backup JSON</button></div>
+  <h3>Restore</h3>
+  <label style="margin:0"><input type="file" accept=".json,application/json" id="importF" class="vh"><span class="btnlike">Import backup JSON</span></label>
+  <div id="xMsg"></div>
+ </div>
+ <p class="note">If a download is blocked, the text appears below with a Copy button.</p>
+ <div id="xOut"></div>
+</section>
+</main>
+
+<dialog id="uDlg">
+ <div class="in">
+  <div class="bar"><h2 style="flex:1;margin:0" id="uTitle">Unit</h2><button id="uClose">Done</button></div>
+  <div class="grid2">
+   <div><label for="u_th">Bed thickness (cm)</label><input type="number" id="u_th" data-u="thickness" inputmode="decimal" step="any"></div>
+   <div><label for="u_lith">Lithology</label><select id="u_lith" data-u="lith"></select></div>
+  </div>
+  <div id="u_lithOtherW" hidden><label for="u_lithOther">Other lithology</label><input type="text" id="u_lithOther" data-u="lithOther"></div>
+  <label for="u_depo">Deposit type</label><select id="u_depo" data-u="depo"></select>
+  <div id="u_depoOtherW" hidden><label for="u_depoOther">Other deposit type</label><input type="text" id="u_depoOther" data-u="depoOther"></div>
+  <label>Fabric</label>
+  <div class="seg" role="radiogroup">
+   <label><input type="radio" name="support" value="clast" data-u="support"><span>Clast-supported</span></label>
+   <label><input type="radio" name="support" value="matrix" data-u="support"><span>Matrix-supported</span></label>
+  </div>
+  <label for="u_round">Roundness <span class="hint">Powers scale, ρ 0–6</span></label>
+  <div class="bar"><span class="big" id="u_roundLbl"></span></div>
+  <input type="range" id="u_round" min="0" max="6" step="0.1" data-u="roundness">
+  <div class="ticks"><span>Very angular</span><span>Angular</span><span>Sub-angular</span><span>Sub-rounded</span><span>Rounded</span><span>Well rounded</span></div>
+  <div class="grid2">
+   <div><label for="u_cls">Grain size class <span class="hint">used if &lt;5 clasts</span></label><select id="u_cls" data-u="sizeClass"></select></div>
+   <div><label for="u_contact">Basal contact</label><select id="u_contact" data-u="contact"><option value="sharp">Sharp</option><option value="erosional">Erosional</option><option value="gradational">Gradational</option><option value="unconformity">Unconformity</option></select></div>
+  </div>
+  <h3>Clast sizes (mm) <span class="hint">intermediate (b) axis, 50 clasts. Enter moves to the next box.</span></h3>
+  <div class="clasts" id="clastGrid"></div>
+  <div class="bar" style="margin-top:8px"><button id="pasteClasts">Paste a list</button><button id="clearClasts" class="danger">Clear sizes</button></div>
+  <div id="statBox"></div>
+  <label for="u_desc">Description <span class="hint">matrix, structures, imbrication, fossils</span></label>
+  <textarea id="u_desc" data-u="desc"></textarea>
+  <h3>Sedimentary structures</h3><div class="chipset" id="u_struct"></div>
+  <h3>Fossils</h3><div class="chipset" id="u_foss"></div>
+  <label for="u_pc">Palaeocurrent azimuths (°) <span class="hint">e.g. 045 060 052, from imbrication or cross-sets</span></label>
+  <input type="text" id="u_pc" data-u="pc" inputmode="numeric"><p class="note" id="u_pcStat"></p>
+  <h3>Unit photos</h3>
+  <div class="bar">
+   <label style="margin:0"><input type="file" accept="image/*" capture="environment" id="uCam" class="vh"><span class="btnlike">Take photo</span></label>
+   <label style="margin:0"><input type="file" accept="image/*" multiple id="uPick" class="vh"><span class="btnlike">Choose</span></label>
+  </div>
+  <div class="photos" id="uPhotos"></div>
+  <div class="sticky bar"><button id="uDown">Move down</button><button id="uUp">Move up</button><button id="uDel" class="danger">Delete unit</button><span style="flex:1"></span><button id="uDone" class="pri">Done</button></div>
+ </div>
+</dialog>
+
+<dialog id="gpsDlg"><div class="in">
+ <h2 style="margin-top:0">Check the reading</h2>
+ <img id="g_img" alt="GPS screen photo" style="width:100%;max-height:260px;object-fit:contain;border-radius:8px;background:#000">
+ <p id="g_status" class="msg"></p>
+ <div class="grid2">
+  <div><label for="g_lat">Latitude (decimal °)</label><input type="number" step="any" id="g_lat" inputmode="decimal"></div>
+  <div><label for="g_lon">Longitude (decimal °)</label><input type="number" step="any" id="g_lon" inputmode="decimal"></div>
+  <div><label for="g_alt">Elevation (m)</label><input type="number" step="any" id="g_alt" inputmode="decimal"></div>
+  <div><label for="g_acc">Accuracy (m)</label><input type="number" step="any" id="g_acc" inputmode="decimal"></div>
+ </div>
+ <label for="g_datum">Datum shown on device</label><input type="text" id="g_datum">
+ <label for="g_raw">Text read from the screen</label><textarea id="g_raw"></textarea>
+ <div class="bar" style="justify-content:flex-end;margin-top:12px"><button id="g_no">Cancel</button><button id="g_yes" class="pri">Use this position</button></div>
+</div></dialog>
+<dialog id="askDlg"><div class="in"><p id="askText"></p><textarea id="askIn" hidden></textarea><div class="bar" style="justify-content:flex-end;margin-top:10px"><button id="askNo">Cancel</button><button id="askYes" class="pri">OK</button></div></div></dialog>
+
+<style>.btnlike{display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}label.pri .btnlike{background:var(--ochre);color:var(--ochre-ink);border-color:var(--ochre)}label:has(input:focus-visible) .btnlike{outline:3px solid var(--ochre)}</style>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const N=50, LS='sedlog.v1.';
+// [group, [[name, pattern, fill colour]]]
+const LITH_GROUPS=[
+ ['Coarse clastic',[['Conglomerate','clasts','#efe3c8'],['Breccia','clasts','#efe3c8'],['Pebbly sandstone','clasts','#f3e4a8'],['Diamict / diamictite','clasts','#e2dccd']]],
+ ['Sandstone',[['Sandstone','dots','#f3e4a8'],['Calcarenite','calcarenite','#e9e6c4'],['Arkose','dots','#f0d7b4'],['Greywacke','dots','#d9d3bf']]],
+ ['Fine clastic',[['Siltstone','silt','#ddd6c6'],['Mudstone','mud','#cfcac0'],['Claystone','mud','#c9c6c0'],['Shale','shale','#c2c0bb'],['Marl','marl','#d4dcd0']]],
+ ['Carbonate',[['Limestone','brick','#cfe0ea'],['Bioclastic / shelly','shells','#dde8ea'],['Coquina','shells','#d6e4e8'],['Reef / boundstone','reef','#cde3e6'],['Dolomite','dolo','#d6d4ea'],['Chalk','brick','#eef3f5'],['Travertine / tufa','tufa','#e3ecd9'],['Calcrete','calcrete','#efe2cf']]],
+ ['Other sedimentary',[['Evaporite / gypsum','evap','#ece4f2'],['Chert','chert','#d8d0c8'],['Coal / lignite','coal','#2b2b2b'],['Palaeosol','soil','#d9c2a5']]],
+ ['Unconsolidated',[['Gravel','clasts','#efe3c8'],['Sand','dots','#f6ebbe'],['Silt','silt','#e3ddcf'],['Clay','mud','#d3cfc7'],['Peat','peat','#5a4636'],['Colluvium / scree','clasts','#e8dcc6'],['Made ground / fill','fill','#d8d8d8']]],
+ ['Basement',[['Volcanic (lava)','volc','#e6c9c9'],['Volcaniclastic / tuff','tuff','#ead6cf'],['Igneous intrusive','plut','#f0d0d0'],['Metamorphic (schist, phyllite, gneiss)','meta','#d9cfe0'],['Basement (unspecified)','meta','#e0d0d8']]],
+ ['Other',[['Other','dots','#eeeeee']]]];
+const LITH={};LITH_GROUPS.forEach(g=>g[1].forEach(x=>LITH[x[0]]={pat:x[1],col:x[2]}));LITH['Basement']=LITH['Basement (unspecified)'];
+const DEPO_GROUPS=[
+ ['Coastal / marine',[['beach','Beach (foreshore)'],['shoreface','Shoreface'],['berm','Beach ridge / storm berm'],['terrace','Marine terrace / raised beach'],['lagoon','Lagoonal'],['tidal','Tidal flat / marsh'],['estuary','Estuarine'],['delta','Deltaic / fan delta'],['shelf','Shallow marine / shelf'],['reef','Reef']]],
+ ['Continental',[['aeolian','Aeolian dune / sand sheet'],['aeolianite','Aeolianite'],['fluvchan','River channel'],['floodplain','River floodplain / overbank'],['alfan','Alluvial fan'],['debris','Debris flow'],['colluvial','Colluvial / slope'],['lake','Lacustrine'],['spring','Spring / tufa'],['soil','Soil / palaeosol']]],
+ ['Other',[['anthro','Anthropogenic / made ground'],['unknown','Unknown / undetermined'],['other','Other']]]];
+const DEPO={};DEPO_GROUPS.forEach(g=>g[1].forEach(x=>DEPO[x[0]]=x[1]));
+const clastic=u=>(LITH[u.lith]||{}).pat==='clasts'||stats(u).n>=5||u.lith==='Other';
+const lithName=u=>u.lith==='Other'&&u.lithOther?u.lithOther:u.lith;
+const depoName=u=>u.depo==='other'?(u.depoOther||'Other'):(DEPO[u.depo]||'');
+// grain-size classes: [key, label, phi midpoint]
+const CLS=[['clay','Clay',9],['silt','Silt',6],['vfs','Very fine sand',3.5],['fs','Fine sand',2.5],['ms','Medium sand',1.5],['cs','Coarse sand',0.5],['vcs','Very coarse sand',-0.5],['gran','Granule',-1.5],['peb','Pebble',-4],['cob','Cobble',-7],['bould','Boulder',-9]];
+const RND=['Very angular','Angular','Sub-angular','Sub-rounded','Rounded','Well rounded'];
+const rndName=r=>RND[Math.min(5,Math.floor(+r||0))];
+
+let sample=null, logs={}, cur=null, curUnit=null, mode='local', db=null, assets=null, downloads=null, pending=new Set(), timers={};
+
+/* ---------- storage ---------- */
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(LS+k))}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(LS+k,JSON.stringify(v));return true}catch(e){return false}};
+function lsAll(){const out={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(LS+'log.')){const v=lsGet(k.slice(LS.length));if(v&&v.id)out[v.id]=v}}}catch(e){}return out}
+function lsDel(id){try{localStorage.removeItem(LS+'log.'+id)}catch(e){}}
+
+// IndexedDB for photos when no cloud asset store
+const idb=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{try{const r=indexedDB.open('sedlog',1);r.onupgradeneeded=()=>r.result.createObjectStore('ph');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+ const tx=(m,f)=>open().then(d=>new Promise((res,rej)=>{const t=d.transaction('ph',m);const q=f(t.objectStore('ph'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)}));
+ return{put:(k,v)=>tx('readwrite',s=>s.put(v,k)),get:k=>tx('readonly',s=>s.get(k)),del:k=>tx('readwrite',s=>s.delete(k))}})();
+const blobUrls={};
+async function photoSrc(p){if(p.url)return p.url;if(blobUrls[p.id])return blobUrls[p.id];try{const b=await idb.get(p.id);if(b){blobUrls[p.id]=URL.createObjectURL(b);return blobUrls[p.id]}}catch(e){}return ''}
+
+function setSync(t){$('#sync').textContent=t}
+function syncLabel(){
+ if(mode==='cloud') setSync(pending.size?`Saving ${pending.size}…`:(navigator.onLine===false?'Offline: saved on phone':'Saved to your account'));
+ else setSync('Saved on this device');
+}
+function save(log){
+ log.updated=Date.now();
+ lsSet('log.'+log.id,log);
+ if(mode==='cloud'){pending.add(log.id);syncLabel();clearTimeout(timers[log.id]);timers[log.id]=setTimeout(()=>push(log.id),900)}
+ else syncLabel();
+}
+async function push(id){
+ const log=logs[id]; if(!log||!db) return;
+ try{await db.collection('logs').doc(id).set(JSON.parse(JSON.stringify(log)));pending.delete(id);lsSet('pend',[...pending])}
+ catch(e){lsSet('pend',[...pending]);setSync('Not synced yet: kept on phone');setTimeout(()=>{if(pending.has(id))push(id)},15000);return}
+ syncLabel();
+}
+addEventListener('online',()=>{for(const id of pending)push(id)});
+
+/* ---------- model ---------- */
+function newUnit(){return{id:uid(),thickness:'',lith:'Conglomerate',lithOther:'',struct:[],foss:[],pc:'',depo:'',depoOther:'',support:'clast',roundness:3,sizeClass:'peb',contact:'sharp',clasts:Array(N).fill(''),desc:'',photos:[]}}
+function newLog(){const n=Object.keys(logs).length+1;return{id:uid(),name:'Log '+n,date:today(),site:'',logger:'',lat:'',lon:'',acc:'',alt:'',gpsSource:'',gpsTime:'',baseExposed:false,topExposed:false,wayUp:'correct',wayEvidence:'',notes:'',photos:[],units:[],created:Date.now(),updated:Date.now()}}
+function normLog(l){l.units=(l.units||[]).map(u=>Object.assign(newUnit(),u));l.units.forEach(u=>{u.clasts=Array.from({length:N},(_,i)=>u.clasts[i]??'')});l.photos=l.photos||[];return l}
+
+/* ---------- stats ---------- */
+function pct(sorted,p){if(!sorted.length)return NaN;const h=(sorted.length-1)*p/100,lo=Math.floor(h),hi=Math.ceil(h);return sorted[lo]+(sorted[hi]-sorted[lo])*(h-lo)}
+function stats(u){
+ const mm=u.clasts.map(Number).filter(v=>v>0&&isFinite(v)); const n=mm.length; if(!n) return {n:0};
+ const s=[...mm].sort((a,b)=>a-b), mean=mm.reduce((a,b)=>a+b,0)/n, sd=n>1?Math.sqrt(mm.reduce((a,b)=>a+(b-mean)**2,0)/(n-1)):0;
+ // phi percentiles: phi = -log2(mm); coarse = small phi. phiX = value with X% coarser
+ const ph=mm.map(v=>-Math.log2(v)).sort((a,b)=>a-b);
+ const P=p=>pct(ph,p);
+ const p5=P(5),p16=P(16),p25=P(25),p50=P(50),p75=P(75),p84=P(84),p95=P(95);
+ const Mz=(p16+p50+p84)/3, sig=(p84-p16)/4+(p95-p5)/6.6;
+ const sk=((p16+p84-2*p50)/(2*(p84-p16)||1))+((p5+p95-2*p50)/(2*(p95-p5)||1));
+ const kg=(p95-p5)/(2.44*((p75-p25)||1));
+ const top5=s.slice(-5);
+ return{n,mean,sd,min:s[0],max:s[n-1],med:pct(s,50),d16:pct(s,16),d84:pct(s,84),mz:Mz,mzmm:2**-Mz,sig,sk,kg,mps:top5.reduce((a,b)=>a+b,0)/top5.length,ph}
+}
+function wentworth(mm){if(!(mm>0))return'';if(mm>=256)return'Boulder';if(mm>=64)return'Cobble';if(mm>=4)return'Pebble';if(mm>=2)return'Granule';if(mm>=0.0625)return'Sand';if(mm>=0.0039)return'Silt';return'Clay'}
+function sorting(s){if(!isFinite(s))return'';return s<0.35?'Very well sorted':s<0.5?'Well sorted':s<0.71?'Moderately well sorted':s<1?'Moderately sorted':s<2?'Poorly sorted':s<4?'Very poorly sorted':'Extremely poorly sorted'}
+function skName(k){return !isFinite(k)?'':k>0.3?'Strongly fine-skewed':k>0.1?'Fine-skewed':k>=-0.1?'Near-symmetrical':k>=-0.3?'Coarse-skewed':'Strongly coarse-skewed'}
+const f=(v,d=1)=>isFinite(v)?(+v).toFixed(d):'–';
+function unitPhi(u){const st=stats(u);if(st.n>=5)return -Math.log2(st.med);const c=CLS.find(c=>c[0]===u.sizeClass);return c?c[2]:0}
+
+/* ---------- UI: logs ---------- */
+function L(){return logs[cur]}
+function renderLogSel(){
+ const ids=Object.values(logs).sort((a,b)=>(b.created||0)-(a.created||0));
+ $('#logSel').innerHTML=ids.map(l=>`<option value="${esc(l.id)}">${esc(l.name||'Untitled')}${l.site?' · '+esc(l.site):''}</option>`).join('');
+ if(cur&&logs[cur]) $('#logSel').value=cur;
+ const none=!ids.length; $('#empty').hidden=!none; $$('main section').forEach(s=>s.style.display=none?'none':'');
+}
+function fillSite(){
+ const l=L(); if(!l) return;
+ $$('[data-f]').forEach(el=>{const k=el.dataset.f;if(el.type==='checkbox')el.checked=!!l[k];else if(el.type==='radio')el.checked=l[k]===el.value;else if(document.activeElement!==el)el.value=l[k]??''});
+ gpsInfo(); renderPhotos($('#logPhotos'),l.photos,'log');
+}
+function gpsInfo(){
+ const l=L(); const src={device:'Device GPS',photo:'Photo EXIF',manual:'Typed or pasted',gpsscreen:'Read from GPS screen photo, checked by you'}[l.gpsSource]||'';
+ $('#gpsSrc').textContent=src?`Source: ${src}${l.gpsTime?' at '+new Date(l.gpsTime).toLocaleString():''}${l.acc?` · ±${f(l.acc,0)} m`:''}${l.datum?` · datum ${l.datum}`:''}`:'';
+ if(l.lat!==''&&l.lon!==''&&isFinite(+l.lat)&&isFinite(+l.lon)){const la=(+l.lat).toFixed(6),lo=(+l.lon).toFixed(6);$('#mapLink').innerHTML=`${la}, ${lo} · <a href="https://www.google.com/maps?q=${la},${lo}">Open in Google Maps</a>`}else $('#mapLink').textContent='';
+}
+$('#logSel').onchange=e=>{cur=e.target.value;lsSet('cur',cur);renderAll()};
+$('#newLog').onclick=()=>{const l=newLog();logs[l.id]=l;cur=l.id;lsSet('cur',cur);save(l);renderAll();tab('site');$('#f_name').focus()};
+$('#delLog').onclick=async()=>{const l=L();if(!l)return;if(!await ask(`Delete “${l.name}” and its ${l.units.length} units? This cannot be undone.`))return;
+ delete logs[l.id];lsDel(l.id);pending.delete(l.id);if(db){try{await db.collection('logs').doc(l.id).delete()}catch(e){}}cur=Object.keys(logs)[0]||null;renderAll()};
+$$('[data-f]').forEach(el=>{
+ const ev=el.type==='checkbox'||el.type==='radio'?'change':'input';
+ el.addEventListener(ev,()=>{const l=L();if(!l)return;const k=el.dataset.f;
+  if(el.type==='checkbox')l[k]=el.checked;else if(el.type==='radio'){if(el.checked)l[k]=el.value}else l[k]=el.value;
+  if(['lat','lon'].includes(k)){l.gpsSource='manual';l.gpsTime=''}
+  save(l);if(k==='name'||k==='site')renderLogSel();gpsInfo();if(['wayUp','baseExposed','topExposed'].includes(k))draw()});
+});
+
+/* ---------- GPS ---------- */
+$('#gpsBtn').onclick=()=>{
+ const n=$('#gpsNote');
+ if(!navigator.geolocation){n.textContent='This browser has no location service. Paste coordinates instead.';return}
+ n.textContent='Waiting for a fix…';let best=null,done=false,watch;
+ const finish=()=>{if(done)return;done=true;navigator.geolocation.clearWatch(watch);if(!best){return}
+  const l=L();const c=best.coords;Object.assign(l,{lat:c.latitude.toFixed(7),lon:c.longitude.toFixed(7),acc:c.accuracy.toFixed(1),alt:c.altitude!=null?c.altitude.toFixed(1):l.alt,gpsSource:'device',gpsTime:best.timestamp});save(l);fillSite();
+  n.textContent=`Fix ±${c.accuracy.toFixed(0)} m${c.altitude==null?' (no elevation from device)':''}.`};
+ try{watch=navigator.geolocation.watchPosition(p=>{if(!best||p.coords.accuracy<best.coords.accuracy)best=p;n.textContent=`Best so far ±${best.coords.accuracy.toFixed(0)} m…`;if(best.coords.accuracy<=5)finish()},
+  e=>{if(done)return;done=true;navigator.geolocation.clearWatch(watch);n.textContent=e.code===1?'Location is blocked here. Paste coordinates from your Maps app, or take a photo with location tagging on.':'No fix yet ('+e.message+'). Try again in the open, or paste coordinates.'},
+  {enableHighAccuracy:true,maximumAge:0,timeout:30000});
+  setTimeout(finish,20000)}catch(e){n.textContent='Location is not allowed in this view. Paste coordinates instead.'}
+};
+function parseCoords(t){
+ t=String(t).trim();let m=t.match(/[@=](-?\d+\.\d+),\s*(-?\d+\.\d+)/)||t.match(/ll=(-?\d+\.\d+),(-?\d+\.\d+)/);
+ if(m)return[+m[1],+m[2]];
+ const dms=[...t.matchAll(/(\d+(?:\.\d+)?)\s*[°º]\s*(?:(\d+(?:\.\d+)?)\s*['′’]\s*)?(?:(\d+(?:\.\d+)?)\s*["″”]\s*)?\s*([NSEWnsew])/g)];
+ if(dms.length>=2){const v=dms.slice(0,2).map(d=>{let x=+d[1]+(+d[2]||0)/60+(+d[3]||0)/3600;if(/[SWsw]/.test(d[4]))x=-x;return[x,/[NSns]/.test(d[4])]});const la=v.find(a=>a[1]),lo=v.find(a=>!a[1]);if(la&&lo)return[la[0],lo[0]]}
+ m=t.match(/(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)/);if(m)return[+m[1],+m[2]];return null}
+$('#pasteBtn').onclick=()=>{const c=parseCoords($('#f_paste').value);const n=$('#gpsNote');
+ if(!c||Math.abs(c[0])>90||Math.abs(c[1])>180){n.textContent='Could not read coordinates from that text.';return}
+ const l=L();Object.assign(l,{lat:c[0].toFixed(7),lon:c[1].toFixed(7),acc:'',gpsSource:'manual',gpsTime:''});save(l);fillSite();$('#f_paste').value='';n.textContent='Coordinates set.'};
+
+/* ---------- EXIF GPS from photos ---------- */
+function exif(buf){
+ try{const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)return null;let o=2;
+ while(o<v.byteLength-4){const mk=v.getUint16(o);if(mk===0xFFE1&&v.getUint32(o+4)===0x45786966){return tiff(v,o+10)}if((mk&0xFF00)!==0xFF00)return null;o+=2+v.getUint16(o+2)}}catch(e){}return null}
+function tiff(v,t){
+ const le=v.getUint16(t)===0x4949;const u16=o=>v.getUint16(t+o,le),u32=o=>v.getUint32(t+o,le);
+ const ifd=o=>{const r={};const n=u16(o);for(let i=0;i<n;i++){const e=o+2+i*12;r[u16(e)]={type:u16(e+2),cnt:u32(e+4),off:e+8}}return r};
+ const rat=(e,i=0)=>{const p=e.cnt*8>4?u32(e.off):e.off;return u32(p+i*8)/u32(p+i*8+4)};
+ const str=e=>{const p=e.cnt>4?u32(e.off):e.off;let s='';for(let i=0;i<e.cnt-1;i++)s+=String.fromCharCode(v.getUint8(t+p+i));return s};
+ const ifd0=ifd(u32(4));const out={};
+ if(ifd0[0x8769]){const ex=ifd(u32(ifd0[0x8769].off));if(ex[0x9003])out.taken=str(ex[0x9003])}
+ if(ifd0[0x8825]){const g=ifd(u32(ifd0[0x8825].off));
+  if(g[2]&&g[4]){const dm=e=>rat(e,0)+rat(e,1)/60+rat(e,2)/3600;let la=dm(g[2]),lo=dm(g[4]);
+   if(g[1]&&String.fromCharCode(v.getUint8(t+g[1].off))==='S')la=-la;if(g[3]&&String.fromCharCode(v.getUint8(t+g[3].off))==='W')lo=-lo;
+   if(la||lo){out.lat=la;out.lon=lo}
+   if(g[6]){out.alt=rat(g[6]);if(g[5]&&v.getUint8(t+g[5].off)===1)out.alt=-out.alt}
+   if(g[31])out.acc=rat(g[31])}}
+ return out}
+
+/* ---------- photos ---------- */
+async function shrink(file,max=2000){
+ try{const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});const k=Math.min(1,max/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  return await new Promise(r=>c.toBlob(r,'image/jpeg',0.85))}catch(e){return file}}
+async function addPhotos(files,list,el,kind){
+ const l=L();const msg=kind==='log'?$('#gpsNote'):null;
+ for(const file of files){
+  let meta={};try{meta=exif(await file.slice(0,262144).arrayBuffer())||{}}catch(e){}
+  const blob=await shrink(file);const p={id:uid(),name:file.name||'photo.jpg',added:Date.now()};
+  if(meta.lat!=null){p.lat=+meta.lat.toFixed(7);p.lon=+meta.lon.toFixed(7);if(meta.alt!=null)p.alt=+meta.alt.toFixed(1)}
+  if(meta.taken)p.taken=meta.taken;
+  if(assets){try{const a=await assets.upload(blob);p.assetId=a.id;p.url=a.url||('/_blob/'+a.id)}catch(e){await idb.put(p.id,blob).catch(()=>{});p.local=true}}
+  else{await idb.put(p.id,blob).catch(()=>{});p.local=true}
+  list.push(p);
+  if(p.lat!=null&&(l.lat===''||l.lat==null)){Object.assign(l,{lat:String(p.lat),lon:String(p.lon),alt:p.alt!=null?String(p.alt):l.alt,acc:meta.acc!=null?meta.acc.toFixed(1):'',gpsSource:'photo',gpsTime:p.taken||''});fillSite()}
+  if(msg)msg.textContent=p.lat!=null?'Photo had location data.':'Photo has no location data (many phones strip it from browser uploads).';
+ }
+ save(l);renderPhotos(el,list,kind);draw();renderUnits();
+}
+async function renderPhotos(el,list,kind){
+ el.innerHTML=list.map((p,i)=>`<figure><img alt="" data-i="${i}"><figcaption>${p.kind==='gps'?'GPS screen · ':''}${p.lat!=null?'📍 ':''}${p.local?'On this phone only ':''}${esc(p.taken||new Date(p.added).toLocaleString())} ${p.kind==='gps'&&sample?`<button data-rd="${i}" style="min-height:32px;padding:2px 8px;font-size:12px">Read</button> `:''}<button data-rm="${i}" style="min-height:32px;padding:2px 8px;font-size:12px">Remove</button></figcaption></figure>`).join('');
+ const imgs=el.querySelectorAll('img');for(const img of imgs){img.src=await photoSrc(list[+img.dataset.i])}
+ el.querySelectorAll('[data-rd]').forEach(b=>b.onclick=async()=>{const p=list[+b.dataset.rd];let blob=null;try{blob=p.url?await (await fetch(p.url)).blob():await idb.get(p.id)}catch(e){}if(!blob){$('#gpsNote').textContent='Could not load that photo.';return}readGps(blob,p)});
+ el.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{if(!await ask('Remove this photo?'))return;const [p]=list.splice(+b.dataset.rm,1);if(p.assetId&&assets)assets.delete(p.assetId).catch(()=>{});if(p.local)idb.del(p.id).catch(()=>{});save(L());renderPhotos(el,list,kind);renderUnits()});
+}
+const wire=(id,get,el,kind)=>$(id).onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)addPhotos(fs,get(),$(el),kind)};
+wire('#logCam',()=>L().photos,'#logPhotos','log');wire('#logPick',()=>L().photos,'#logPhotos','log');
+wire('#uCam',()=>U().photos,'#uPhotos','unit');wire('#uPick',()=>U().photos,'#uPhotos','unit');
+
+/* ---------- units ---------- */
+function U(){return L().units.find(u=>u.id===curUnit)}
+function swatch(u){return `<svg viewBox="0 0 44 44" width="44" height="44">${unitFill(u,0,0,44,44,3,'sw'+u.id)}</svg>`}
+function renderUnits(){
+ const l=L();if(!l)return;const us=l.units;
+ const tot=us.reduce((a,u)=>a+(+u.thickness||0),0);$('#totTh').textContent=us.length?`${us.length} units · ${f(tot/100,2)} m logged`:'';
+ $('#unitList').innerHTML=us.length?[...us].map((u,i)=>[u,i]).reverse().map(([u,i])=>{const st=stats(u);
+  return `<div class="card u" data-u="${esc(u.id)}" role="button" tabindex="0">${swatch(u)}<div><div class="t">U${i+1} · ${esc(lithName(u))}${u.depo?' · '+esc(depoName(u)):''} · ${u.thickness!==''?esc(u.thickness)+' cm':'no thickness'}</div>
+  <div class="s">${clastic(u)?`${u.support==='clast'?'Clast-supported':'Matrix-supported'} · ${rndName(u.roundness)} (ρ ${f(u.roundness)}) · `:''}${st.n?`${st.n} clasts, D50 ${f(st.med)} mm, ${sorting(st.sig).toLowerCase()}`:'no clasts measured'}${u.photos.length?` · ${u.photos.length} photo${u.photos.length>1?'s':''}`:''}</div></div><span aria-hidden="true">›</span></div>`}).join(''):'<p class="card">No units yet. Start at the bottom of the exposure and add each bed going up.</p>';
+ $$('#unitList [data-u]').forEach(c=>{const o=()=>openUnit(c.dataset.u);c.onclick=o;c.onkeydown=e=>{if(e.key==='Enter')o()}});
+}
+$('#u_lith').innerHTML=LITH_GROUPS.map(g=>`<optgroup label="${g[0]}">${g[1].map(x=>`<option>${x[0]}</option>`).join('')}</optgroup>`).join('');
+$('#u_depo').innerHTML='<option value="">Not set</option>'+DEPO_GROUPS.map(g=>`<optgroup label="${g[0]}">${g[1].map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</optgroup>`).join('');
+function otherVis(){const u=U();if(!u)return;$('#u_lithOtherW').hidden=u.lith!=='Other';$('#u_depoOtherW').hidden=u.depo!=='other'}
+$('#u_cls').innerHTML=CLS.map(c=>`<option value="${c[0]}">${c[1]}</option>`).join('');
+$('#clastGrid').innerHTML=Array.from({length:N},(_,i)=>`<div><small>${i+1}</small><input type="text" inputmode="decimal" enterkeyhint="next" data-c="${i}" aria-label="Clast ${i+1} size in mm"></div>`).join('');
+$('#addUnit').onclick=()=>{const l=L();const u=newUnit();const prev=l.units[l.units.length-1];if(prev){u.lith=prev.lith;u.lithOther=prev.lithOther;u.depo=prev.depo;u.depoOther=prev.depoOther;u.support=prev.support;u.roundness=prev.roundness;u.sizeClass=prev.sizeClass}l.units.push(u);save(l);renderUnits();openUnit(u.id)};
+function openUnit(id){curUnit=id;fillUnit();$('#uDlg').showModal()}
+function fillUnit(){
+ const l=L(),u=U();if(!u)return;if(u.lith==='Basement')u.lith='Basement (unspecified)';if(!LITH[u.lith]){u.lithOther=u.lithOther||u.lith;u.lith='Other'}const i=l.units.indexOf(u);$('#uTitle').textContent=`Unit ${i+1} of ${l.units.length}`;
+ $$('[data-u]').forEach(el=>{if(el.closest('#unitList'))return;const k=el.dataset.u;if(el.type==='radio')el.checked=u[k]===el.value;else el.value=u[k]??''});
+ $$('#clastGrid input').forEach(el=>el.value=u.clasts[+el.dataset.c]??'');
+ $('#u_roundLbl').textContent=`${rndName(u.roundness)} · ρ ${f(u.roundness)}`;
+ renderStats();renderPhotos($('#uPhotos'),u.photos,'unit');otherVis();fillChips(u);
+}
+$$('#uDlg [data-u]').forEach(el=>{const ev=el.type==='radio'||el.tagName==='SELECT'?'change':'input';el.addEventListener(ev,()=>{const u=U();if(!u)return;const k=el.dataset.u;if(el.type==='radio'&&!el.checked)return;u[k]=el.type==='range'?+el.value:el.value;if(k==='lith'){const c={mud:'clay',shale:'clay',marl:'clay',coal:'clay',peat:'clay',silt:'silt',dots:'ms',calcarenite:'ms',tuff:'ms',shells:'cs',brick:'ms',dolo:'ms',chert:'silt',evap:'ms',tufa:'ms',calcrete:'ms',soil:'silt'}[(LITH[u.lith]||{}).pat];if(c){u.sizeClass=c;$('#u_cls').value=c}}if(k==='lith'||k==='depo')otherVis();if(k==='roundness')$('#u_roundLbl').textContent=`${rndName(u.roundness)} · ρ ${f(u.roundness)}`;save(L())})});
+$('#clastGrid').addEventListener('input',e=>{const el=e.target;if(!el.dataset.c)return;el.value=el.value.replace(',','.');U().clasts[+el.dataset.c]=el.value.trim();save(L());renderStats()});
+$('#clastGrid').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const n=$(`#clastGrid [data-c="${+e.target.dataset.c+1}"]`);if(n)n.focus();else e.target.blur()}});
+$('#clearClasts').onclick=async()=>{if(!await ask('Clear all 50 clast sizes for this unit?'))return;U().clasts=Array(N).fill('');save(L());fillUnit()};
+$('#pasteClasts').onclick=async()=>{const t=await ask('Paste sizes in mm, separated by spaces, commas or new lines. They fill from box 1.',true);if(t===false)return;
+ const v=String(t).split(/[\s,;]+/).map(s=>s.trim()).filter(Boolean).slice(0,N);const u=U();u.clasts=Array.from({length:N},(_,i)=>v[i]??'');save(L());fillUnit()};
+function renderStats(){
+ const u=U(),st=stats(u),bad=u.clasts.filter(v=>v!==''&&!(+v>0)).length;
+ if(!st.n){$('#statBox').innerHTML=`<p class="note">${bad?bad+' entries are not numbers. ':''}Enter clast sizes to see statistics.</p>`;return}
+ const cells=[['Clasts measured',`${st.n} / ${N}`],['Mean',f(st.mean)+' mm'],['Median (D50)',f(st.med)+' mm'],['Std. dev.',f(st.sd)+' mm'],['D16 / D84',f(st.d16)+' / '+f(st.d84)+' mm'],['Range',f(st.min)+'–'+f(st.max)+' mm'],['Max (mean of 5 largest)',f(st.mps)+' mm'],['Graphic mean Mz',`${f(st.mz,2)} φ (${f(st.mzmm)} mm)`],['Sorting σI',`${f(st.sig,2)} φ`],['Skewness SkI',f(st.sk,2)],['Kurtosis KG',f(st.kg,2)]];
+ const lo=Math.floor(Math.min(...st.ph)),hi=Math.ceil(Math.max(...st.ph))||lo+1;const nb=Math.max(1,hi-lo),bins=Array.from({length:nb},(_,i)=>[lo+i,0]);st.ph.forEach(p=>bins[Math.min(nb-1,Math.floor(p)-lo)][1]++);
+ const mx=Math.max(...bins.map(b=>b[1]));
+ $('#statBox').innerHTML=`<p><b>${wentworth(st.med)}</b> · ${sorting(st.sig)} · ${skName(st.sk)}${st.n<N?` · <span class="note">${N-st.n} still to measure</span>`:''}${bad?` · <span class="msg err">${bad} entries are not numbers</span>`:''}</p>
+ <div class="stats">${cells.map(c=>`<div><b>${c[1]}</b><span>${c[0]}</span></div>`).join('')}</div>
+ <div class="hist" aria-label="Histogram in whole-phi classes">${bins.map(b=>`<div style="height:${b[1]/mx*100}%" title="${b[1]}"></div>`).join('')}</div>
+ <div class="histx">${bins.map(b=>`<span>${f(2**-b[0],0)}</span>`).join('')}</div><p class="note">Histogram bins are whole φ classes, labelled by their coarse limit in mm. Folk &amp; Ward (1957) graphic measures from the b-axis sizes.</p>`;
+}
+const closeU=()=>{$('#uDlg').close()};
+$('#uClose').onclick=closeU;$('#uDone').onclick=closeU;
+$('#uDlg').addEventListener('close',()=>{curUnit=null;renderUnits();draw()});
+const mv=d=>{const l=L(),u=U(),i=l.units.indexOf(u),j=i+d;if(j<0||j>=l.units.length)return;[l.units[i],l.units[j]]=[l.units[j],l.units[i]];save(l);fillUnit()};
+$('#uUp').onclick=()=>mv(1);$('#uDown').onclick=()=>mv(-1);
+$('#uDel').onclick=async()=>{const l=L(),u=U();if(!await ask('Delete this unit and its clast data?'))return;l.units.splice(l.units.indexOf(u),1);save(l);closeU()};
+
+/* ---------- dialog helper (alert/confirm are blocked in artifacts) ---------- */
+function ask(text,input){return new Promise(res=>{const d=$('#askDlg');$('#askText').textContent=text;const ta=$('#askIn');ta.hidden=!input;ta.value='';
+ const done=v=>{d.close();$('#askYes').onclick=$('#askNo').onclick=null;res(v)};$('#askYes').onclick=()=>done(input?ta.value:true);$('#askNo').onclick=()=>done(false);d.onclose=()=>res(false);d.showModal();if(input)ta.focus()})}
+
+/* ---------- drawing ---------- */
+function rng(seed){let s=0;for(const c of seed)s=(s*31+c.charCodeAt(0))>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+function clastShape(cx,cy,r,rho,rand){
+ if(rho>=4.6){const e=0.65+rand()*0.35,a=rand()*180;return `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${r.toFixed(1)}" ry="${(r*e).toFixed(1)}" transform="rotate(${a.toFixed(0)} ${cx.toFixed(1)} ${cy.toFixed(1)})"/>`}
+ const k=Math.round(3+rho*1.6+rand()*2),jit=0.45-rho*0.07,el=0.6+rand()*0.4,a0=rand()*6.28;const pts=[];
+ for(let i=0;i<k;i++){const a=a0+i/k*6.283+(rand()-.5)*.5,rr=r*(1-jit+rand()*jit*1.2);pts.push((cx+Math.cos(a)*rr).toFixed(1)+','+(cy+Math.sin(a)*rr*el).toFixed(1))}
+ return `<polygon points="${pts.join(' ')}"/>`}
+function pattern(pat,x,y,w,h,rand,dots){
+ let g='';const L=(x1,y1,x2,y2,c='#6b6458',sw=0.7)=>`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${c}" stroke-width="${sw}"/>`;
+ const rows=(dy,fn)=>{let r=0;for(let yy=y+dy/2;yy<y+h+dy;yy+=dy,r++)fn(yy,r)};
+ const n=Math.min(1500,w*h/14);
+ switch(pat){
+  case'dots':dots(n);break;
+  case'calcarenite':dots(n*0.6);rows(10,(yy,r)=>{g+=L(x,yy,x+w,yy,'#7d8a96',0.5)});break;
+  case'silt':rows(5,(yy,r)=>{for(let xx=x+(r%2)*4;xx<x+w;xx+=8)g+=L(xx,yy,xx+3,yy)});dots(n*0.25);break;
+  case'mud':rows(4,(yy,r)=>{for(let xx=x+(r%2)*5;xx<x+w;xx+=10)g+=L(xx,yy,xx+6,yy)});break;
+  case'shale':rows(3,yy=>{g+=L(x,yy,x+w,yy,'#7a7670',0.5)});break;
+  case'marl':rows(6,(yy,r)=>{for(let xx=x+(r%2)*6;xx<x+w;xx+=12)g+=L(xx,yy,xx+7,yy)});rows(12,(yy,r)=>{for(let xx=x+(r%2)*12;xx<x+w;xx+=24)g+=L(xx,yy-6,xx,yy,'#7d8a96')});break;
+  case'brick':case'dolo':rows(10,(yy,r)=>{g+=L(x,yy,x+w,yy,'#4f6475');for(let xx=x+(r%2)*10;xx<x+w;xx+=20)g+=pat==='dolo'?L(xx,yy,xx+8,yy-10,'#4f6475'):L(xx,yy-10,xx,yy,'#4f6475')});break;
+  case'shells':dots(n*0.3);for(let i=0;i<Math.min(400,w*h/120);i++){const cx=x+rand()*w,cy=y+rand()*h,r=2+rand()*3;g+=`<path d="M${(cx-r).toFixed(1)},${cy.toFixed(1)} a${r.toFixed(1)},${r.toFixed(1)} 0 0 1 ${(2*r).toFixed(1)},0" fill="none" stroke="#33505f" stroke-width="0.9"/>`}break;
+  case'reef':for(let i=0;i<Math.min(200,w*h/200);i++){const cx=x+rand()*w,cy=y+rand()*h;g+=`<path d="M${cx.toFixed(1)},${cy.toFixed(1)} l0,-6 m0,3 l-3,-3 m3,3 l3,-3" fill="none" stroke="#33505f" stroke-width="0.9"/>`}break;
+  case'tufa':rows(8,(yy,r)=>{let d=`M${x},${yy}`;for(let xx=x;xx<x+w;xx+=6)d+=` q3,${r%2?-3:3} 6,0`;g+=`<path d="${d}" fill="none" stroke="#5f7a4f" stroke-width="0.7"/>`});break;
+  case'calcrete':for(let i=0;i<Math.min(300,w*h/90);i++){const cx=x+rand()*w,cy=y+rand()*h;g+=`<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${(2+rand()*3).toFixed(1)}" ry="${(1.5+rand()*2).toFixed(1)}" fill="#fff8ec" stroke="#8a6f4a" stroke-width="0.7"/>`}break;
+  case'evap':rows(10,(yy,r)=>{for(let xx=x+(r%2)*6;xx<x+w;xx+=12)g+=`<path d="M${xx},${yy} l3,-5 l3,5" fill="none" stroke="#6a4f80" stroke-width="0.8"/>`});break;
+  case'chert':rows(9,(yy,r)=>{for(let xx=x+(r%2)*8;xx<x+w;xx+=16)g+=`<path d="M${xx},${yy} l4,-4 l4,4 l-4,3z" fill="#9c9086"/>`});break;
+  case'coal':break;
+  case'peat':rows(5,(yy,r)=>{for(let xx=x+(r%2)*5;xx<x+w;xx+=10)g+=L(xx,yy,xx+6,yy,'#c8b9a5')});break;
+  case'soil':dots(n*0.4);for(let i=0;i<Math.min(120,w*h/250);i++){const cx=x+rand()*w,cy=y+rand()*h;g+=`<path d="M${cx.toFixed(1)},${cy.toFixed(1)} q2,4 0,8 q-2,4 1,8" fill="none" stroke="#7a5534" stroke-width="0.8"/>`}break;
+  case'fill':for(let i=-h;i<w;i+=8)g+=L(x+i,y+h,x+i+h,y,'#888',0.6);break;
+  case'volc':rows(10,(yy,r)=>{for(let xx=x+(r%2)*8;xx<x+w;xx+=16)g+=`<path d="M${xx},${yy-6} l4,6 l4,-6" fill="none" stroke="#8a3b3b" stroke-width="0.9"/>`});break;
+  case'tuff':dots(n*0.4);rows(12,(yy,r)=>{for(let xx=x+(r%2)*10;xx<x+w;xx+=20)g+=`<path d="M${xx},${yy-5} l3,5 l3,-5" fill="none" stroke="#8a3b3b" stroke-width="0.8"/>`});break;
+  case'plut':rows(10,(yy,r)=>{for(let xx=x+(r%2)*8;xx<x+w;xx+=16)g+=L(xx-3,yy-5,xx+3,yy-5,'#8a3b3b',1)+L(xx,yy-8,xx,yy-2,'#8a3b3b',1)});break;
+  case'meta':rows(6,(yy,r)=>{let d=`M${x},${yy}`;for(let xx=x;xx<x+w;xx+=10)d+=` q5,${r%2?-3:3} 10,0`;g+=`<path d="${d}" fill="none" stroke="#5f4f73" stroke-width="0.8"/>`});break;
+ }
+ return g}
+function unitFill(u,x,y,w,h,pxPerCm,cid){
+ const rand=rng(u.id),st=stats(u),fine=unitPhi(u)>-1;
+ let sizes=u.clasts.map(Number).filter(v=>v>0);
+ const lt=LITH[u.lith]||LITH[u.lith==='Basement'?'Basement (unspecified)':'Other'],pat=lt.pat;
+ let out=`<clipPath id="c${cid}"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${pat==='clasts'&&u.support==='matrix'?'#f3ead6':lt.col}"/>`;
+ let g='';
+ const matrixDots=n=>{for(let i=0;i<n;i++)g+=`<circle cx="${(x+rand()*w).toFixed(1)}" cy="${(y+rand()*h).toFixed(1)}" r="0.6" fill="#8a7a5a"/>`};
+ if(pat!=='clasts'&&!(sizes.length>=5&&!fine)){const pg=pattern(pat,x,y,w,h,rand,matrixDots);g+=pg}
+ else if(fine&&pat==='clasts'){matrixDots(Math.min(1500,w*h/14))}
+ else{
+  if(!sizes.length){const c=CLS.find(c=>c[0]===u.sizeClass);sizes=[2**-(c?c[2]:-4)]}
+  const area=w*h,target=u.support==='clast'?0.62:0.22;let filled=0,tries=0;const placed=[];
+  if(u.support==='matrix')matrixDots(Math.min(1200,area/12));
+  let cl='';
+  while(filled<area*target&&tries<4000&&placed.length<900){tries++;
+   const mm=sizes[Math.floor(rand()*sizes.length)];let r=Math.max(1.4,Math.min(h*0.48,w*0.3,mm/10*pxPerCm/2));
+   const cx=x+rand()*w,cy=y+rand()*h;
+   const lim=u.support==='clast'?0.92:1.1;
+   if(placed.some(p=>(p[0]-cx)**2+(p[1]-cy)**2<((p[2]+r)*lim)**2))continue;
+   placed.push([cx,cy,r]);filled+=Math.PI*r*r;
+   cl+=clastShape(cx,cy,r,+u.roundness,rand)}
+  g+=`<g fill="#b9a57d" stroke="#3d3325" stroke-width="0.8">${cl}</g>`;
+ }
+ return out+`<g clip-path="url(#c${cid})">${g}</g>`}
+function contactPath(x0,x1,y,type){
+ if(type==='erosional'||type==='unconformity'){let d=`M${x0},${y}`;for(let x=x0;x<x1;x+=8)d+=` q4,${type==='unconformity'?5:3} 8,0`;return `<path d="${d}" fill="none" stroke="#222" stroke-width="${type==='unconformity'?2.2:1.5}"/>`}
+ return `<line x1="${x0}" x2="${x1}" y1="${y}" y2="${y}" stroke="#222" stroke-width="1.3" ${type==='gradational'?'stroke-dasharray="4 3"':''}/>`}
+function buildSVG(){
+ const l=L();if(!l)return'';const us=l.units.filter(u=>+u.thickness>0);
+ const zoom=+$('#zoom').value;const inv=l.wayUp==='inverted',flip=inv&&$('#stratOrder').checked;
+ const order=flip?[...us].reverse():us; // order[0] drawn at bottom
+ const narrow=Math.min(innerWidth,1100)<600,pad={t:134,b:90,l:48},colMax=narrow?200:300,W=pad.l+colMax+(narrow?196:250);
+ const tot=us.reduce((a,u)=>a+ +u.thickness,0);const H=Math.max(tot*zoom,60)+pad.t+pad.b;
+ const phiX=p=>{const t=(9-Math.max(-9,Math.min(9,p)))/18;return pad.l+40+t*(colMax-40)};
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H.toFixed(0)}" viewBox="0 0 ${W} ${H.toFixed(0)}" font-family="Archivo,Arial,sans-serif" font-size="12" fill="#1b2129"><rect width="100%" height="100%" fill="#fff"/>`;
+ s+=`<text x="${pad.l}" y="22" font-size="16" font-weight="800">${esc(l.name)}</text><text x="${pad.l}" y="40" fill="#555">${esc([l.site,l.date,l.lat!==''&&l.lon!==''?(+l.lat).toFixed(5)+', '+(+l.lon).toFixed(5):''].filter(Boolean).join(' · '))}</text>`;
+ const baseY=H-pad.b;let y=baseY;
+ // scale bar
+ const step=tot>2000?500:tot>800?200:tot>300?100:tot>100?50:10;
+ for(let c=0;c<=tot+0.001;c+=step){const yy=baseY-c*zoom;s+=`<line x1="${pad.l-8}" x2="${pad.l}" y1="${yy}" y2="${yy}" stroke="#333"/><text x="${pad.l-10}" y="${yy+4}" text-anchor="end">${tot>=200?(c/100)+' m':c+' cm'}</text>`}
+ s+=`<line x1="${pad.l}" x2="${pad.l}" y1="${baseY}" y2="${baseY-tot*zoom}" stroke="#333"/>`;
+ order.forEach((u,k)=>{const h=+u.thickness*zoom,top=y-h,w=phiX(unitPhi(u))-pad.l,i=l.units.indexOf(u),st=stats(u);
+  s+=unitFill(u,pad.l,top,w,h,zoom,'d'+u.id);
+  s+=`<rect x="${pad.l}" y="${top}" width="${w}" height="${h}" fill="none" stroke="#222" stroke-width="1"/>`;
+  // contact at the drawn base: when flipped it is the base contact of the unit drawn below
+  s+=contactPath(pad.l,pad.l+w,y,flip?(k===0?'sharp':order[k-1].contact):u.contact);
+  const lbl=[`U${i+1} ${lithName(u)}, ${u.thickness} cm`,u.depo?depoName(u):'',clastic(u)?`${u.support==='clast'?'Clast':'Matrix'}-supported, ${rndName(u.roundness).toLowerCase()}`:'',st.n?`D50 ${f(st.med)} mm, n=${st.n}, σI ${f(st.sig,2)}φ`:''].filter(Boolean);
+  const ly=top+h/2-(lbl.length-1)*6.5+4;
+  lbl.forEach((t,j)=>s+=`<text x="${pad.l+colMax+14}" y="${(ly+j*13).toFixed(1)}" ${j?'fill="#555"':'font-weight="600"'}>${esc(t)}</text>`);
+  s+=`<line x1="${pad.l+w+2}" x2="${pad.l+colMax+10}" y1="${top+h/2}" y2="${top+h/2}" stroke="#bbb" stroke-dasharray="2 2"/>`;
+  y=top});
+ if(!us.length)s+=`<text x="${pad.l+10}" y="${baseY-20}" fill="#888">Add units with a thickness to draw the log.</text>`;
+ // grain size axis
+ const ax=[['cl',9],['si',6],['s',2],['g',-1.5],['p',-4],['c',-7],['b',-9]];
+ s+=`<line x1="${pad.l}" x2="${pad.l+colMax}" y1="${baseY+8}" y2="${baseY+8}" stroke="#333"/>`;
+ ax.forEach(a=>{const x=phiX(a[1]);s+=`<line x1="${x}" x2="${x}" y1="${baseY+8}" y2="${baseY+13}" stroke="#333"/><text x="${x}" y="${baseY+25}" text-anchor="middle">${a[0]}</text>`});
+ s+=`<text x="${pad.l+colMax/2}" y="${baseY+40}" text-anchor="middle" fill="#555">clay · silt · sand · granule · pebble · cobble · boulder</text>`;
+ // top/base markers: which stratigraphic end is at the physical top of the drawing?
+ const drawnTopIsStratTop=flip?true:!inv; const topY=baseY-tot*zoom;
+ const end=(yy,isStratTop,above)=>{const exp=isStratTop?l.topExposed:l.baseExposed,name=isStratTop?'Top':'Base';const known=l.wayUp!=='unknown'||flip;
+  const t=known?(exp?`${name} of sequence exposed`:`${name} of sequence not exposed`):(above?'Top of exposure':'Bottom of exposure');
+  let m=exp&&known?`<line x1="${pad.l-4}" x2="${pad.l+colMax}" y1="${yy}" y2="${yy}" stroke="#12355b" stroke-width="3"/>`:'';
+  if(!exp||!known){let d=`M${pad.l},${yy}`;for(let x=pad.l;x<pad.l+colMax;x+=10)d+=` l5,${above?-4:4} l5,${above?4:-4}`;m+=`<path d="${d}" fill="none" stroke="#999"/>`}
+  return m+`<text x="${pad.l+colMax+14}" y="${above?yy-8:yy+16}" font-weight="700" fill="#12355b">${t}</text>`};
+ if(us.length){s+=end(topY,drawnTopIsStratTop,true);s+=end(baseY,!drawnTopIsStratTop,false)}
+ // way-up arrow
+ const ax0=W-30,ay=8;const up=!(inv&&!flip);
+ if(l.wayUp==='unknown')s+=`<text x="${ax0}" y="${ay+30}" text-anchor="middle" fill="#555">Way up?</text>`;
+ else s+=`<g stroke="#e0a526" stroke-width="4" fill="#e0a526"><line x1="${ax0}" x2="${ax0}" y1="${ay+8}" y2="${ay+60}"/>${up?`<polygon points="${ax0-9},${ay+14} ${ax0+9},${ay+14} ${ax0},${ay}" stroke="none"/>`:`<polygon points="${ax0-9},${ay+54} ${ax0+9},${ay+54} ${ax0},${ay+68}" stroke="none"/>`}</g><text x="${ax0}" y="${ay+84}" text-anchor="middle" font-weight="700">Way up</text><text x="${ax0}" y="${ay+98}" text-anchor="middle" fill="#555">${inv?(flip?'restored':'inverted'):'correct'}</text>`;
+ if(flip)s+=`<text x="${pad.l}" y="60" fill="#b3261e">Drawn in stratigraphic order: exposure is inverted, units flipped.</text>`;
+ return s+'</svg>'}
+function draw(){const w=$('#drawWrap');if(!L()){w.innerHTML='';return}w.innerHTML=buildSVG();const sv=w.querySelector('svg');sv.style.maxWidth=sv.getAttribute('width')+'px';sv.style.width='100%';sv.style.height='auto';$('#zoomLbl').textContent=`${$('#zoom').value} px per cm`}
+addEventListener('resize',()=>{if(!$('#tab-draw').hidden)draw()});
+$('#zoom').oninput=()=>{lsSet('zoom',$('#zoom').value);draw()};$('#stratOrder').onchange=draw;
+
+/* ---------- structures, fossils, palaeocurrents ---------- */
+const STRUCT=[['lam','Planar lamination'],['xbed','Planar cross-bedding'],['trough','Trough cross-bedding'],['lowang','Low-angle cross-stratification'],['hcs','Hummocky cross-stratification'],['ripple','Ripple cross-lamination'],['wave','Wave ripples'],['imbric','Clast imbrication'],['normgrad','Normal grading (fining up)'],['revgrad','Reverse grading (coarsening up)'],['massive','Massive / structureless'],['scour','Scour / channel base'],['bioturb','Bioturbation'],['roots','Root traces'],['desic','Desiccation cracks'],['load','Load casts / flames'],['convolute','Soft-sediment deformation'],['nodules','Carbonate nodules'],['shelllag','Shell lag']];
+const FOSS=[['shellfrag','Shell fragments'],['bivalve','Bivalves'],['gastropod','Gastropods'],['strombus','Persististrombus latus'],['coral','Corals'],['rhodolith','Rhodoliths / coralline algae'],['bryozoa','Bryozoans'],['forams','Foraminifera'],['echinoid','Echinoids'],['plant','Plant / wood'],['burrow','Burrows / trace fossils'],['bone','Vertebrate bone']];
+const SNAME=Object.fromEntries(STRUCT),FNAME=Object.fromEntries(FOSS);
+function sym(k,cx,cy,s){
+ const h=s/2,P=d=>`<path d="${d}"/>`,l=(a,b,c,d)=>`M${(cx+a*h).toFixed(2)},${(cy+b*h).toFixed(2)} L${(cx+c*h).toFixed(2)},${(cy+d*h).toFixed(2)}`;
+ const X=v=>(cx+v*h).toFixed(2),Y=v=>(cy+v*h).toFixed(2),r=v=>(v*h).toFixed(2);
+ let g='';
+ switch(k){
+  case'lam':g=P(l(-1,-.6,1,-.6)+l(-1,0,1,0)+l(-1,.6,1,.6));break;
+  case'xbed':g=P(l(-1,-.8,1,-.8)+l(-1,.8,1,.8)+l(-.9,-.8,-.2,.8)+l(-.4,-.8,.3,.8)+l(.1,-.8,.8,.8));break;
+  case'trough':g=P(`M${X(-1)},${Y(-.5)} Q${X(0)},${Y(.9)} ${X(1)},${Y(-.5)} M${X(-.7)},${Y(-.5)} Q${X(0)},${Y(.5)} ${X(.7)},${Y(-.5)} M${X(-.4)},${Y(-.5)} Q${X(0)},${Y(.1)} ${X(.4)},${Y(-.5)}`);break;
+  case'lowang':g=P(l(-1,.7,1,.7)+l(-1,.2,1,-.3)+l(-1,-.3,1,-.8));break;
+  case'hcs':g=P(`M${X(-1)},${Y(.2)} Q${X(0)},${Y(-1)} ${X(1)},${Y(.2)} M${X(-1)},${Y(.6)} Q${X(0)},${Y(-.5)} ${X(1)},${Y(.6)}`);break;
+  case'ripple':g=P(`M${X(-1)},${Y(.2)} L${X(-.3)},${Y(-.6)} L${X(0)},${Y(.2)} L${X(.7)},${Y(-.6)} L${X(1)},${Y(.2)}`+l(-.6,-.2,-.3,.2)+l(.4,-.2,.7,.2)+l(-1,.7,1,.7));break;
+  case'wave':g=P(`M${X(-1)},${Y(0)} Q${X(-.5)},${Y(-1)} ${X(0)},${Y(0)} Q${X(.5)},${Y(-1)} ${X(1)},${Y(0)}`+l(-1,.6,1,.6));break;
+  case'imbric':for(const o of[-.6,0,.6])g+=`<ellipse cx="${X(o)}" cy="${Y(0)}" rx="${r(.45)}" ry="${r(.2)}" transform="rotate(-30 ${X(o)} ${Y(0)})"/>`;break;
+  case'normgrad':g=P(`M${X(-.8)},${Y(.9)} L${X(.8)},${Y(.9)} L${X(0)},${Y(-.9)} Z`);break;
+  case'revgrad':g=P(`M${X(-.8)},${Y(-.9)} L${X(.8)},${Y(-.9)} L${X(0)},${Y(.9)} Z`);break;
+  case'massive':g=`<text x="${X(0)}" y="${Y(.45)}" text-anchor="middle" font-size="${r(1.2)}" font-weight="700" fill="#111" stroke="none">M</text>`;break;
+  case'scour':g=P(`M${X(-1)},${Y(-.6)} Q${X(0)},${Y(1.2)} ${X(1)},${Y(-.6)}`).replace('<path','<path stroke-width="'+(s/8).toFixed(2)+'"');break;
+  case'bioturb':g=P(`M${X(-.5)},${Y(-.9)} q${r(.3)},${r(.45)} 0,${r(.9)} q${r(-.3)},${r(.45)} 0,${r(.9)} M${X(.4)},${Y(-.7)} q${r(-.3)},${r(.35)} 0,${r(.7)} q${r(.3)},${r(.35)} 0,${r(.7)}`);break;
+  case'roots':g=P(l(0,-.9,0,.9)+l(0,-.2,-.5,.5)+l(0,.2,.5,.8)+l(-.5,.5,-.6,.9));break;
+  case'desic':g=P(`M${X(-1)},${Y(-.6)} L${X(-.6)},${Y(.8)} L${X(-.2)},${Y(-.6)} M${X(.2)},${Y(-.6)} L${X(.6)},${Y(.8)} L${X(1)},${Y(-.6)}`+l(-1,-.6,1,-.6));break;
+  case'load':g=P(`M${X(-1)},${Y(-.2)} Q${X(-.75)},${Y(.9)} ${X(-.5)},${Y(-.2)} Q${X(-.3)},${Y(-.9)} ${X(-.1)},${Y(-.2)} Q${X(.2)},${Y(.9)} ${X(.5)},${Y(-.2)} Q${X(.7)},${Y(-.9)} ${X(1)},${Y(-.2)}`);break;
+  case'convolute':g=P(`M${X(-1)},${Y(.5)} C${X(-.5)},${Y(.5)} ${X(-.6)},${Y(-.8)} ${X(0)},${Y(-.6)} C${X(.6)},${Y(-.4)} ${X(.2)},${Y(.4)} ${X(-.1)},${Y(.1)} M${X(.3)},${Y(.6)} L${X(1)},${Y(.6)}`);break;
+  case'nodules':g=`<ellipse cx="${X(-.45)}" cy="${Y(-.2)}" rx="${r(.4)}" ry="${r(.3)}"/><ellipse cx="${X(.45)}" cy="${Y(.35)}" rx="${r(.35)}" ry="${r(.28)}"/>`;break;
+  case'shelllag':g=P(l(-1,.6,1,.6)+`M${X(-.9)},${Y(.6)} a${r(.3)},${r(.3)} 0 0 1 ${r(.6)},0 M${X(-.15)},${Y(.6)} a${r(.3)},${r(.3)} 0 0 1 ${r(.6)},0 M${X(.5)},${Y(.6)} a${r(.22)},${r(.22)} 0 0 1 ${r(.44)},0`);break;
+  case'shellfrag':g=P(`M${X(-.8)},${Y(-.1)} a${r(.4)},${r(.4)} 0 0 1 ${r(.6)},${r(-.3)} M${X(.1)},${Y(.5)} a${r(.4)},${r(.4)} 0 0 1 ${r(.7)},${r(.1)} M${X(-.3)},${Y(.6)} l${r(.2)},${r(-.3)}`);break;
+  case'bivalve':g=P(`M${X(-.9)},${Y(.4)} Q${X(0)},${Y(-1.2)} ${X(.9)},${Y(.4)} Z`+l(0,-.3,0,.4)+l(-.4,-.1,-.3,.4)+l(.4,-.1,.3,.4));break;
+  case'gastropod':case'strombus':g=P(`M${X(0)},${Y(-.95)} L${X(.55)},${Y(.6)} Q${X(0)},${Y(1)} ${X(-.55)},${Y(.6)} Z`+l(-.25,-.15,.3,-.3)+l(-.4,.25,.45,.1));if(k==='strombus')g=g.replace('<path','<path fill="#111"')+P(`M${X(.55)},${Y(.6)} L${X(.95)},${Y(.1)}`);break;
+  case'coral':g=P(l(0,.9,0,-.2)+l(0,.2,-.6,-.6)+l(0,-.2,.5,-.8)+l(-.6,-.6,-.7,-.9)+l(0,-.2,0,-.9));break;
+  case'rhodolith':g=`<circle cx="${X(0)}" cy="${Y(0)}" r="${r(.85)}"/><circle cx="${X(0)}" cy="${Y(0)}" r="${r(.5)}"/><circle cx="${X(0)}" cy="${Y(0)}" r="${r(.18)}"/>`;break;
+  case'bryozoa':g=P(l(-.8,-.8,.8,.8)+l(-.8,.8,.8,-.8)+l(-.8,0,.8,0)+l(0,-.8,0,.8));break;
+  case'forams':g=P(`M${X(0)},${Y(0)} a${r(.2)},${r(.2)} 0 1 1 ${r(.3)},${r(.2)} a${r(.45)},${r(.45)} 0 1 1 ${r(-.7)},${r(-.4)} a${r(.75)},${r(.75)} 0 1 1 ${r(1.2)},${r(.7)}`);break;
+  case'echinoid':g=`<circle cx="${X(0)}" cy="${Y(0)}" r="${r(.85)}"/>`+P([0,72,144,216,288].map(a=>{const t=(a-90)*Math.PI/180;return l(0,0,Math.cos(t)*.6,Math.sin(t)*.6)}).join(''));break;
+  case'plant':g=P(`M${X(-.9)},${Y(.6)} Q${X(0)},${Y(-1)} ${X(.9)},${Y(-.6)} Q${X(0)},${Y(.9)} ${X(-.9)},${Y(.6)} M${X(-.9)},${Y(.6)} L${X(.9)},${Y(-.6)}`);break;
+  case'burrow':g=P(`M${X(-.6)},${Y(-.9)} L${X(-.6)},${Y(.2)} Q${X(0)},${Y(1.1)} ${X(.6)},${Y(.2)} L${X(.6)},${Y(-.9)}`);break;
+  case'bone':g=P(l(-.5,.4,.5,-.4))+`<circle cx="${X(-.7)}" cy="${Y(.35)}" r="${r(.22)}"/><circle cx="${X(-.45)}" cy="${Y(.65)}" r="${r(.22)}"/><circle cx="${X(.7)}" cy="${Y(-.35)}" r="${r(.22)}"/><circle cx="${X(.45)}" cy="${Y(-.65)}" r="${r(.22)}"/>`;break;
+ }
+ return `<g fill="none" stroke="#111" stroke-width="${(s/16).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round">${g}</g>`}
+function pcStats(t){const a=String(t||'').split(/[\s,;]+/).filter(Boolean).map(Number).filter(v=>isFinite(v)&&v>=0&&v<=360);if(!a.length)return null;
+ let sx=0,sy=0;a.forEach(d=>{sx+=Math.sin(d*Math.PI/180);sy+=Math.cos(d*Math.PI/180)});const mean=(Math.atan2(sx,sy)*180/Math.PI+360)%360,R=Math.hypot(sx,sy)/a.length;return{n:a.length,mean,R}}
+function chips(el,list,key){el.innerHTML=list.map(([k,n])=>`<label class="chip"><input type="checkbox" value="${k}"><svg viewBox="0 0 20 20" width="22" height="22" aria-hidden="true">${sym(k,10,10,16)}</svg><span>${n}</span></label>`).join('');
+ el.addEventListener('change',e=>{const u=U();if(!u)return;u[key]=[...el.querySelectorAll('input:checked')].map(i=>i.value);save(L())})}
+chips($('#u_struct'),STRUCT,'struct');chips($('#u_foss'),FOSS,'foss');
+function fillChips(u){$$('#u_struct input').forEach(i=>i.checked=(u.struct||[]).includes(i.value));$$('#u_foss input').forEach(i=>i.checked=(u.foss||[]).includes(i.value));
+ const p=pcStats(u.pc);$('#u_pcStat').textContent=p?`Vector mean ${p.mean.toFixed(0)}° (n=${p.n}, R=${p.R.toFixed(2)})`:''}
+$('#u_pc').addEventListener('input',()=>{const p=pcStats(U().pc);$('#u_pcStat').textContent=p?`Vector mean ${p.mean.toFixed(0)}° (n=${p.n}, R=${p.R.toFixed(2)})`:''});
+
+/* ---------- final log (print layout, units in points: A4 = 595 x 842) ---------- */
+const GS=[['clay','clay',12,8],['silt','silt',8,4],['vf','vf',4,3],['f','f',3,2],['m','m',2,1],['c','c',1,0],['vc','vc',0,-1],['gr','gran',-1,-2],['pb','pebb',-2,-6],['cb','cobb',-6,-8],['bd','bould',-8,-12]];
+function gsPos(phi){for(let i=0;i<GS.length;i++){const[, ,fi,co]=GS[i];if(phi<=fi&&phi>=co)return i+(fi-phi)/(fi-co)}return phi>12?0.2:GS.length}
+function wrap(t,n){const out=[];String(t||'').split(/\n/).forEach(par=>{let line='';par.split(/\s+/).forEach(w=>{if(!w)return;if((line+' '+w).trim().length>n){if(line)out.push(line);line=w}else line=(line+' '+w).trim()});if(line)out.push(line)});return out}
+function buildFinal(){
+ const l=L();if(!l)return null;const ratio=+$('#fScale').value,restore=$('#fRestore').checked;
+ const us=l.units.filter(u=>+u.thickness>0),inv=l.wayUp==='inverted',flip=inv&&restore;
+ const order=flip?[...us].reverse():us,tot=us.reduce((a,u)=>a+ +u.thickness,0);
+ const ptPerCm=72/2.54/ratio; // 1 cm of rock on paper at 1:ratio
+ const W=595,M=28,F='Helvetica, Arial, sans-serif';
+ const xs=M+30,xn=xs+4,x0=xn+16,cw=15.5,colW=cw*GS.length,xS=x0+colW+6,wS=58,xF=xS+wS+4,wF=46,xP=xF+wF+4,wP=30,xD=xP+wP+6,wD=W-M-xD;
+ const hdrH=128,y0=M+hdrH+40,bodyH=Math.max(tot*ptPerCm,40),yb=y0+bodyH;
+ let s='',notes=[];const T=(x,y,t,o='')=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" ${o}>${esc(t)}</text>`;
+ // header
+ const gps=l.lat!==''&&l.lon!==''?`${(+l.lat).toFixed(6)}, ${(+l.lon).toFixed(6)}${l.acc?` ±${f(l.acc,0)} m`:''}${l.alt?`, elev. ${f(l.alt,0)} m`:''}${l.datum?` (${l.datum})`:' (WGS84)'}`:'not recorded';
+ const src={device:'device GPS',photo:'photo EXIF',manual:'typed/pasted',gpsscreen:'GPS screen photo'}[l.gpsSource]||'';
+ s+=`<rect x="${M}" y="${M}" width="${W-2*M}" height="${hdrH}" fill="none" stroke="#111" stroke-width="0.8"/>`;
+ s+=T(M+10,M+22,l.name||'Sedimentary log','font-size="15" font-weight="bold"');
+ s+=T(W-M-10,M+22,`Scale 1:${ratio}`,'font-size="9" text-anchor="end" font-weight="700"');
+ const rows=[['Locality',l.site||'–'],['Position',gps+(src?` · ${src}`:'')],['Date',l.date||'–'],['Logged by',l.logger||'–'],
+  ['Way up',{correct:'Correct way up',inverted:'Inverted (overturned)',unknown:'Not determined'}[l.wayUp]+(l.wayEvidence?` · evidence: ${l.wayEvidence}`:'')+(flip?' · drawn restored to stratigraphic order':'')],
+  ['Exposure',`Base of sequence ${l.baseExposed?'exposed':'not exposed'} · top of sequence ${l.topExposed?'exposed':'not exposed'}`],
+  ['Total',`${us.length} units, ${(tot/100).toFixed(2)} m`]];
+ rows.forEach((r,i)=>{s+=T(M+10,M+42+i*12,r[0],'font-size="7.5" font-weight="700"')+T(M+62,M+42+i*12,r[1].slice(0,120),'font-size="7.5"')});
+ if(l.notes){const nl=wrap(l.notes,150).slice(0,1);s+=T(M+10,M+42+rows.length*12,'Notes','font-size="7.5" font-weight="700"')+T(M+62,M+42+rows.length*12,nl[0]+(wrap(l.notes,150).length>1?' …':''),'font-size="7.5"');if(wrap(l.notes,150).length>1)notes.push(['Log notes',l.notes])}
+ // column headings
+ const hy=y0-24;s+=T(xs-2,hy,'m','font-size="7" text-anchor="end" font-weight="700"')+T(xn+8,hy,'Unit','font-size="6.5" text-anchor="middle" font-weight="700"')+T(x0+colW/2,hy,'Lithology & grain size','font-size="7" text-anchor="middle" font-weight="700"')+T(xS+wS/2,hy,'Structures','font-size="7" text-anchor="middle" font-weight="700"')+T(xF+wF/2,hy,'Fossils','font-size="7" text-anchor="middle" font-weight="700"')+T(xP+wP/2,hy,'Palaeo-','font-size="6.5" text-anchor="middle" font-weight="700"')+T(xP+wP/2,hy+7,'current','font-size="6.5" text-anchor="middle" font-weight="700"')+T(xD,hy,'Description','font-size="7" font-weight="700"');
+ // scale
+ const step=[[2,10],[5,20],[10,50],[20,100],[50,200],[100,500]].find(a=>a[1]*ptPerCm>=28)||[100,500];
+ for(let c=0;c<=tot+0.01;c+=step[0]){const y=yb-c*ptPerCm,major=Math.abs(c%step[1])<0.01||Math.abs(c%step[1]-step[1])<0.01;s+=`<line x1="${xs-(major?5:3)}" x2="${xs}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#111" stroke-width="0.5"/>`;if(major)s+=T(xs-7,y+2.5,(c/100).toFixed(c%100?1:0),'font-size="7" text-anchor="end"')}
+ s+=`<line x1="${xs}" x2="${xs}" y1="${yb}" y2="${(yb-tot*ptPerCm).toFixed(1)}" stroke="#111" stroke-width="0.6"/>`;
+ // units
+ let y=yb;const used={lith:new Set(),contact:new Set(),st:new Set(),fo:new Set()};
+ order.forEach((u,k)=>{const h=+u.thickness*ptPerCm,top=y-h,i=l.units.indexOf(u),st=stats(u),pos=Math.max(0.6,gsPos(unitPhi(u))),w=pos*cw;
+  used.lith.add(u.lith);
+  s+=unitFill(u,x0,top,w,h,ptPerCm,'f'+u.id);
+  s+=`<rect x="${x0}" y="${top.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" fill="none" stroke="#111" stroke-width="0.7"/>`;
+  const ct=flip?(k===0?null:order[k-1].contact):u.contact;if(ct){used.contact.add(ct);s+=contactPath(x0,x0+w,y,ct).replace(/stroke="#222"/,'stroke="#111"')}
+  if(h>=7)s+=T(xn+8,top+h/2+2.5,'U'+(i+1),'font-size="'+Math.min(7,h-1).toFixed(1)+'" text-anchor="middle"');
+  s+=`<line x1="${xn}" x2="${W-M}" y1="${top.toFixed(2)}" y2="${top.toFixed(2)}" stroke="#ccc" stroke-width="0.3"/>`;
+  const place=(keys,x,wcol,setU)=>{if(!keys.length)return;keys.forEach(kk=>setU.add(kk));let sz=12;let per=Math.max(1,Math.floor(wcol/(sz+2))),rowsN=Math.ceil(keys.length/per);
+   while(rowsN*(sz+2)>h-2&&sz>6){sz-=1;per=Math.max(1,Math.floor(wcol/(sz+2)));rowsN=Math.ceil(keys.length/per)}
+   const gy=top+h/2-(rowsN*(sz+2))/2+(sz+2)/2;keys.forEach((kk,j)=>{const r=Math.floor(j/per),c=j%per,n=Math.min(per,keys.length-r*per);s+=sym(kk,x+wcol/2-(n*(sz+2))/2+(sz+2)/2+c*(sz+2),gy+r*(sz+2),sz)})};
+  place(u.struct||[],xS,wS,used.st);place(u.foss||[],xF,wF,used.fo);
+  const pc=pcStats(u.pc);if(pc){const cx=xP+wP/2,cy=top+h/2,R=Math.min(11,h/2-1);if(R>4){const a=pc.mean*Math.PI/180,dx=Math.sin(a)*R,dy=-Math.cos(a)*R;
+   s+=`<circle cx="${cx}" cy="${cy.toFixed(1)}" r="${R.toFixed(1)}" fill="none" stroke="#999" stroke-width="0.4"/><line x1="${(cx-dx).toFixed(1)}" y1="${(cy-dy).toFixed(1)}" x2="${(cx+dx).toFixed(1)}" y2="${(cy+dy).toFixed(1)}" stroke="#111" stroke-width="1"/><circle cx="${(cx+dx).toFixed(1)}" cy="${(cy+dy).toFixed(1)}" r="1.6" fill="#111"/>`;
+   if(h>=2*R+9)s+=T(cx,cy+R+7,`${pc.mean.toFixed(0)}° n${pc.n}`,'font-size="5.5" text-anchor="middle"')}}
+  // description
+  const d1=`${lithName(u)}${u.depo?' – '+depoName(u):''}`;
+  const d2=clastic(u)?`${u.support==='clast'?'Clast':'Matrix'}-supported, ${rndName(u.roundness).toLowerCase()}`+(st.n?`; D50 ${f(st.med)} mm, max ${f(st.mps)} mm (n=${st.n}); ${sorting(st.sig).toLowerCase()}`:''):'';
+  const lines=[d1,...wrap(d2,48),...wrap(u.desc,48)].filter(Boolean),fit=Math.max(1,Math.floor((h-2)/8));
+  let shown=lines.slice(0,fit);if(lines.length>fit){shown=lines.slice(0,Math.max(1,fit));shown[shown.length-1]+=` … (note ${'U'+(i+1)})`;notes.push(['U'+(i+1),[d1,d2,u.desc].filter(Boolean).join('. ')])}
+  const ty=top+h/2-(shown.length-1)*4+2.5;shown.forEach((t,j)=>s+=T(xD,ty+j*8,t,`font-size="6.5"${j===0?' font-weight="700"':''}`));
+  y=top});
+ // ends of sequence
+ if(us.length){const topY=yb-tot*ptPerCm,topIsStratTop=flip||!inv,known=l.wayUp!=='unknown';
+  const endMark=(yy,isTop,above)=>{const exp=isTop?l.topExposed:l.baseExposed;const lbl=known?`${isTop?'Top':'Base'} of sequence ${exp?'exposed':'not exposed'}`:(above?'Top of exposure':'Bottom of exposure');
+   let m='';if(!exp||!known){let d=`M${x0},${yy.toFixed(1)}`;for(let x=x0;x<x0+colW;x+=8)d+=` l4,${above?-3:3} l4,${above?3:-3}`;m+=`<path d="${d}" fill="none" stroke="#777" stroke-width="0.5"/>`}else m+=`<line x1="${x0-3}" x2="${x0+colW}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" stroke="#111" stroke-width="1.6"/>`;
+   return m+T(x0+colW+2,above?yy-3:yy+8,lbl,'font-size="6" font-style="italic" fill="#333"')};
+  s+=endMark(topY,topIsStratTop,true)+endMark(yb,!topIsStratTop,false);
+  // way-up arrow
+  if(known){const ax=W-M-14,ay=y0+2,up=!(inv&&!flip);s+=`<line x1="${ax}" x2="${ax}" y1="${ay+4}" y2="${ay+26}" stroke="#111" stroke-width="1.2"/>`+(up?`<path d="M${ax-4},${ay+8} L${ax},${ay} L${ax+4},${ay+8}Z" fill="#111"/>`:`<path d="M${ax-4},${ay+22} L${ax},${ay+30} L${ax+4},${ay+22}Z" fill="#111"/>`)+T(ax,ay+38,'Way up','font-size="5.5" text-anchor="middle"')}}
+ else s+=T(x0+4,yb-10,'No units with a thickness yet.','font-size="8" fill="#777"');
+ // grain size axis
+ const ay=yb+6;s+=`<line x1="${x0}" x2="${x0+colW}" y1="${ay}" y2="${ay}" stroke="#111" stroke-width="0.6"/>`;
+ GS.forEach((g,i)=>{const x=x0+i*cw;s+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${ay}" y2="${ay+4}" stroke="#111" stroke-width="0.5"/>`;s+=T(x+cw/2,ay+11,g[1],'font-size="5" text-anchor="middle"')});
+ s+=`<line x1="${x0+colW}" x2="${x0+colW}" y1="${ay}" y2="${ay+4}" stroke="#111" stroke-width="0.5"/>`;
+ s+=T(x0+cw*4.5,ay+20,'Sand','font-size="5.5" text-anchor="middle" font-style="italic"')+`<line x1="${x0+cw*2}" x2="${x0+cw*7}" y1="${ay+14}" y2="${ay+14}" stroke="#111" stroke-width="0.4"/>`;
+ s+=T(x0+cw*7,ay+20,'Gravel','font-size="5.5" font-style="italic"');
+ // legend
+ let ly=ay+36;const lx=[M,M+180,M+360];let col=0,rowY=ly+14;
+ s+=T(M,ly,'Key','font-size="9" font-weight="bold"');
+ const item=(draw,label)=>{const x=lx[col];s+=draw(x,rowY-7)+T(x+28,rowY,label,'font-size="6.5"');col++;if(col>2){col=0;rowY+=16}};
+ const section=t=>{if(col){col=0;rowY+=16}s+=T(M,rowY,t,'font-size="7" font-weight="700"');rowY+=14};
+ section('Lithology');[...used.lith].forEach(n=>{const fake=Object.assign(newUnit(),{id:'lg'+n,lith:n,support:'clast',roundness:3,clasts:Array(N).fill('')});item((x,yy)=>`<g>${unitFill(fake,x,yy,22,10,2,'lg'+n.replace(/\W/g,''))}</g><rect x="${x}" y="${yy}" width="22" height="10" fill="none" stroke="#111" stroke-width="0.5"/>`,n==='Other'?'Other (see description)':n)});
+ if(used.contact.size){section('Contacts');[...used.contact].forEach(c=>item((x,yy)=>contactPath(x,x+22,yy+5,c),{sharp:'Sharp',erosional:'Erosional',gradational:'Gradational',unconformity:'Unconformity'}[c]))}
+ if(used.st.size){section('Sedimentary structures');[...used.st].forEach(k=>item((x,yy)=>sym(k,x+11,yy+5,11),SNAME[k]))}
+ if(used.fo.size){section('Fossils');[...used.fo].forEach(k=>item((x,yy)=>sym(k,x+11,yy+5,11),FNAME[k]))}
+ if(us.some(u=>pcStats(u.pc))){section('Palaeocurrent');item((x,yy)=>`<circle cx="${x+11}" cy="${yy+5}" r="5" fill="none" stroke="#999" stroke-width="0.4"/><line x1="${x+11}" y1="${yy+10}" x2="${x+11}" y2="${yy}" stroke="#111"/><circle cx="${x+11}" cy="${yy}" r="1.4" fill="#111"/>`,'Vector mean azimuth, north up')}
+ if(col){col=0;rowY+=16}
+ s+=T(M,rowY,'Column width is median clast b-axis (D50) where 5 or more clasts were measured, otherwise the grain-size class recorded. Clasts are drawn at measured size to scale, shape from Powers roundness.','font-size="5.5" fill="#444"');rowY+=8;
+ s+=T(M,rowY,'Grain-size statistics: Folk & Ward (1957) graphic measures from b-axis sizes.','font-size="5.5" fill="#444"');rowY+=14;
+ if(notes.length){s+=T(M,rowY,'Unit notes','font-size="7" font-weight="700"');rowY+=10;notes.forEach(([k,t])=>{wrap(`${k}: ${t}`,150).forEach(line=>{s+=T(M,rowY,line,'font-size="6"');rowY+=8})})}
+ const H=Math.ceil(rowY+M);
+ return{svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${F}" fill="#111"><rect width="${W}" height="${H}" fill="#fff"/>${s}</svg>`,W,H}}
+function drawFinal(){const r=buildFinal();$('#finalWrap').innerHTML=r?r.svg:'';const sv=$('#finalWrap svg');if(sv){sv.style.width='100%';sv.style.height='auto';sv.style.maxWidth='800px'}}
+['#fScale','#fRestore'].forEach(id=>$(id).addEventListener('change',()=>{lsSet('fscale',$('#fScale').value);drawFinal()}));
+const loadJs=src=>new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=()=>rej(new Error('Could not load '+src));document.head.append(e)});
+async function finalPdf(){
+ await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');await loadJs('https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js');
+ const r=buildFinal(),PH=842,M=28,body=PH-2*M,pages=Math.max(1,Math.ceil((r.H-2*M)/body));
+ const doc=new window.jspdf.jsPDF({unit:'pt',format:'a4',orientation:'portrait'});
+ const host=document.createElement('div');host.style.cssText='position:fixed;left:-9999px;top:0';host.innerHTML=r.svg;document.body.append(host);const el=host.querySelector('svg');
+ try{for(let p=0;p<pages;p++){if(p)doc.addPage();doc.saveGraphicsState();doc.rect(0,M,595,body,null);doc.clip();doc.discardPath();
+   await doc.svg(el,{x:0,y:-p*body,width:r.W,height:r.H});doc.restoreGraphicsState();
+   doc.setFontSize(7);doc.setTextColor(90);doc.text(`GEOGlog · ${L().name||'Log'} · page ${p+1} of ${pages}`,567,PH-12,{align:'right'})}}
+ finally{host.remove()}
+ return doc.output('arraybuffer')}
+async function svgToPng(svg,w,h,k){const img=new Image();await new Promise((r,j)=>{img.onload=r;img.onerror=j;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+ const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.scale(k,k);x.drawImage(img,0,0,w,h);return await new Promise(r=>c.toBlob(r,'image/png'))}
+$$('[data-fx]').forEach(b=>b.onclick=async()=>{const l=L();if(!l)return;const n=slug(l.name)+'_final_1-'+$('#fScale').value;const m=$('#xMsg');
+ try{if(b.dataset.fx==='svg')return give(n+'.svg',buildFinal().svg,'image/svg+xml');
+  if(b.dataset.fx==='png'){const r=buildFinal();const k=Math.min(300/72,16000/r.H);return give(n+'.png',await svgToPng(r.svg,r.W,r.H,k),'image/png')}
+  if(b.dataset.fx==='pdf'){b.disabled=true;m.innerHTML='<p class="msg">Building PDF…</p>';const buf=await finalPdf();return give(n+'.pdf',mode==='local'?new Blob([buf],{type:'application/pdf'}):buf,'application/pdf')}}
+ catch(e){m.innerHTML=`<p class="msg err">Could not make that file (${esc(e.message||e)}). SVG export still works.</p>`}finally{b.disabled=false}});
+
+/* ---------- export ---------- */
+const csvq=v=>{v=v??'';v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const csv=rows=>rows.map(r=>r.map(csvq).join(',')).join('\n');
+function unitRows(ls){const rows=[['log','locality','date','lat','lon','gps_accuracy_m','elevation_m','gps_source','datum','gps_screen_text','base_exposed','top_exposed','way_up','unit','order_from_exposure_base','thickness_cm','lithology','deposit_type','support','roundness_rho','roundness_class','size_class','basal_contact','n_clasts','mean_mm','median_D50_mm','sd_mm','D16_mm','D84_mm','min_mm','max_mm','mps5_mm','Mz_phi','sorting_phi','skewness','kurtosis','wentworth_D50','sorting_class','structures','fossils','palaeocurrent_azimuths','palaeocurrent_mean_deg','palaeocurrent_n','photos','description']];
+ ls.forEach(l=>l.units.forEach((u,i)=>{const s=stats(u);rows.push([l.name,l.site,l.date,l.lat,l.lon,l.acc,l.alt,l.gpsSource,l.datum||'',l.gpsRaw||'',l.baseExposed,l.topExposed,l.wayUp,'U'+(i+1),i+1,u.thickness,lithName(u),depoName(u),u.support,u.roundness,rndName(u.roundness),(CLS.find(c=>c[0]===u.sizeClass)||[])[1],u.contact,s.n,...(s.n?[s.mean,s.med,s.sd,s.d16,s.d84,s.min,s.max,s.mps,s.mz,s.sig,s.sk,s.kg].map(v=>+v.toFixed(3)):Array(12).fill('')),s.n?wentworth(s.med):'',s.n?sorting(s.sig):'',(u.struct||[]).map(k=>SNAME[k]).join('; '),(u.foss||[]).map(k=>FNAME[k]).join('; '),u.pc||'',pcStats(u.pc)?+pcStats(u.pc).mean.toFixed(1):'',pcStats(u.pc)?pcStats(u.pc).n:'',u.photos.length,u.desc])}));return csv(rows)}
+function clastRows(ls){const rows=[['log','unit','clast','b_axis_mm','phi']];ls.forEach(l=>l.units.forEach((u,i)=>u.clasts.forEach((c,j)=>{if(+c>0)rows.push([l.name,'U'+(i+1),j+1,+c,+(-Math.log2(+c)).toFixed(3)])})));return csv(rows)}
+const slug=s=>String(s||'log').replace(/[^\w-]+/g,'_').slice(0,40);
+async function give(name,data,type){
+ const m=$('#xMsg');
+ if(downloads){try{await downloads.save({filename:name,data});m.innerHTML=`<p class="msg">Saved ${esc(name)}.</p>`;return}catch(e){m.innerHTML=`<p class="msg err">Download declined or blocked (${esc(e.message||e)}).</p>`}}
+ else if(mode==='local'){try{const b=data instanceof Blob?data:new Blob([data],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();a.remove();m.innerHTML=`<p class="msg">Downloaded ${esc(name)}.</p>`;return}catch(e){}}
+ if(typeof data==='string'){$('#xOut').innerHTML=`<div class="card"><div class="bar"><b style="flex:1">${esc(name)}</b><button id="cpy">Copy</button></div><pre></pre></div>`;$('#xOut pre').textContent=data;$('#cpy').onclick=async()=>{try{await navigator.clipboard.writeText(data);$('#cpy').textContent='Copied'}catch(e){$('#cpy').textContent='Copy blocked: select the text'}}}
+}
+async function png(){const svg=buildSVG();const img=new Image();const url='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+ await new Promise((r,j)=>{img.onload=r;img.onerror=j;img.src=url});const k=3,c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;const x=c.getContext('2d');x.scale(k,k);x.drawImage(img,0,0);return await new Promise(r=>c.toBlob(r,'image/png'))}
+$$('[data-x]').forEach(b=>b.onclick=async()=>{const l=L(),all=Object.values(logs);const n=slug(l?.name);
+ switch(b.dataset.x){
+  case'units-csv':return give(n+'_units.csv',unitRows([l]),'text/csv');
+  case'clasts-csv':return give(n+'_clasts.csv',clastRows([l]),'text/csv');
+  case'json':return give(n+'.json',JSON.stringify(l,null,1),'application/json');
+  case'svg':return give(n+'_log.svg',buildSVG(),'image/svg+xml');
+  case'png':try{return give(n+'_log.png',await png(),'image/png')}catch(e){$('#xMsg').innerHTML='<p class="msg err">PNG could not be made here. Use SVG.</p>';return}
+  case'all-units-csv':return give('all_units.csv',unitRows(all),'text/csv');
+  case'all-clasts-csv':return give('all_clasts.csv',clastRows(all),'text/csv');
+  case'all-json':return give('sedlog_backup_'+today()+'.json',JSON.stringify({app:'sedlog',v:1,exported:new Date().toISOString(),logs:all},null,1),'application/json');
+ }});
+$('#importF').onchange=async e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;try{const j=JSON.parse(await fl.text());const arr=j.logs||(j.units?[j]:[]);let n=0;
+ for(const l of arr){if(!l.id||!Array.isArray(l.units))continue;const ex=logs[l.id];if(ex&&(ex.updated||0)>=(l.updated||0))continue;logs[l.id]=normLog(l);save(logs[l.id]);n++}
+ $('#xMsg').innerHTML=`<p class="msg">Imported ${n} log${n===1?'':'s'} (newer copies already here were kept).</p>`;if(!cur)cur=Object.keys(logs)[0];renderAll()}catch(err){$('#xMsg').innerHTML='<p class="msg err">That file is not a log backup.</p>'}};
+
+/* ---------- read a GPS unit's screen with Claude ---------- */
+function utm2ll(zone,north,E,Nn){ // WGS84 UTM -> lat/lon (Snyder / USGS series)
+ const a=6378137,f=1/298.257223563,k0=0.9996,e2=f*(2-f),ep2=e2/(1-e2),x=E-500000,y=north?Nn:Nn-10000000;
+ const M=y/k0,mu=M/(a*(1-e2/4-3*e2*e2/64-5*e2**3/256)),e1=(1-Math.sqrt(1-e2))/(1+Math.sqrt(1-e2));
+ const p1=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1*e1/16-55*e1**4/32)*Math.sin(4*mu)+(151*e1**3/96)*Math.sin(6*mu)+(1097*e1**4/512)*Math.sin(8*mu);
+ const C1=ep2*Math.cos(p1)**2,T1=Math.tan(p1)**2,N1=a/Math.sqrt(1-e2*Math.sin(p1)**2),R1=a*(1-e2)/(1-e2*Math.sin(p1)**2)**1.5,D=x/(N1*k0);
+ const lat=p1-(N1*Math.tan(p1)/R1)*(D*D/2-(5+3*T1+10*C1-4*C1*C1-9*ep2)*D**4/24+(61+90*T1+298*C1+45*T1*T1-252*ep2-3*C1*C1)*D**6/720);
+ const lon=(D-(1+2*T1+C1)*D**3/6+(5-2*C1+28*T1-3*C1*C1+8*ep2+24*T1*T1)*D**5/120)/Math.cos(p1);
+ return[lat*180/Math.PI,(zone-1)*6-180+3+lon*180/Math.PI]}
+const GPS_PROMPT=`This photo shows the screen of a handheld GPS receiver (or a phone GPS/compass app) used by a field geologist. Read the position it displays.
+Rules:
+- Transcribe exactly what is on screen into raw_text, including hemisphere letters, units and any datum/position-format labels.
+- Never guess a digit. If any digit of the position is unreadable or cut off, set found=false and explain in notes.
+- format is one of: "decimal", "ddm" (degrees decimal minutes), "dms", "utm", "mgrs", "other".
+- For decimal/ddm/dms give lat and lon converted to signed decimal degrees (south and west negative), and leave utm null.
+- For UTM give utm {zone (number), band (letter or null), hemisphere ("N"/"S" or null), easting, northing} as numbers in metres, and lat/lon null.
+- elevation_m: the elevation/altitude in metres if shown (convert feet to metres, say so in notes), else null.
+- accuracy_m: the horizontal accuracy / EPE in metres if shown (convert feet), else null.
+- datum: the map datum if shown (e.g. "WGS 84", "ETRS89", "ED50"), else null.
+Reply with only one JSON object: {"found":true,"format":"ddm","lat":36.97515,"lon":-1.88674,"utm":null,"elevation_m":12,"accuracy_m":3,"datum":"WGS 84","raw_text":"N36°58.509' W001°53.204' Elev 12 m Acc 3 m","notes":""}`;
+let gpsPhoto=null;
+async function readGps(blob,photoRec){
+ const d=$('#gpsDlg');['g_lat','g_lon','g_alt','g_acc','g_datum','g_raw'].forEach(i=>$('#'+i).value='');
+ $('#g_img').src=URL.createObjectURL(blob);$('#g_status').className='msg';$('#g_status').textContent='Reading the screen… (needs signal; usually 10–40 s)';$('#g_yes').disabled=true;gpsPhoto=photoRec;d.showModal();
+ try{const r=await sample.json(GPS_PROMPT,{images:[blob]});
+  if(!d.open)return;
+  let lat=r&&r.lat!=null?+r.lat:NaN,lon=r&&r.lon!=null?+r.lon:NaN,warn=[];
+  if(r&&r.utm&&isFinite(+r.utm.easting)&&isFinite(+r.utm.northing)&&+r.utm.zone>0){const u=r.utm,b=String(u.band||'').toUpperCase(),north=u.hemisphere?String(u.hemisphere).toUpperCase()==='N':b?b>='N':true;
+   [lat,lon]=utm2ll(+u.zone,north,+u.easting,+u.northing);warn.push(`Converted from UTM ${u.zone}${b||u.hemisphere||''} ${u.easting} E ${u.northing} N in the app (WGS84 ellipsoid).`)}
+  if(isFinite(lat))$('#g_lat').value=lat.toFixed(7);if(isFinite(lon))$('#g_lon').value=lon.toFixed(7);
+  if(r.elevation_m!=null&&isFinite(+r.elevation_m))$('#g_alt').value=(+r.elevation_m).toFixed(1);
+  if(r.accuracy_m!=null&&isFinite(+r.accuracy_m))$('#g_acc').value=(+r.accuracy_m).toFixed(1);
+  $('#g_datum').value=r.datum?String(r.datum):'';$('#g_raw').value=r.raw_text?String(r.raw_text):'';
+  if(r.found===false||!isFinite(lat)||!isFinite(lon))warn.unshift('No complete position could be read. Type it in from the photo, or retake it closer and without glare.');
+  if(/ED ?50|european/i.test(r.datum||''))warn.push('Datum is ED50: positions differ from WGS84 by roughly 100–200 m in Spain. Not converted.');
+  if(r.notes)warn.push('Note: '+String(r.notes));
+  const l=L();if(isFinite(lat)&&l.lat!==''&&isFinite(+l.lat)){const km=Math.hypot((lat-l.lat)*111,(lon-l.lon)*111*Math.cos(lat*Math.PI/180));if(km>5)warn.push(`This is ${km.toFixed(0)} km from the position already on this log.`)}
+  $('#g_status').textContent=(warn.length?warn.join(' '):'Read. Compare every digit with the photo before saving.');if(warn.length&&!isFinite(lat))$('#g_status').classList.add('err');
+ }catch(e){if(!d.open)return;$('#g_status').classList.add('err');
+  $('#g_status').textContent={not_granted:'Claude was not allowed to read images on this page.',rate_limited:'Too many requests just now. Try again in a minute.',invalid_json:'The reply could not be read. Try again, or type the position in.',image_rejected:'That image could not be used. Try another photo.',images_unavailable:'Image reading is not available in this view.'}[e&&e.code]||'Could not reach Claude (no signal?). The photo is saved on the log: tap Read on it later.'}
+ $('#g_yes').disabled=false}
+$('#g_no').onclick=()=>$('#gpsDlg').close();
+$('#g_yes').onclick=()=>{const la=+$('#g_lat').value,lo=+$('#g_lon').value;if(!$('#g_lat').value||!$('#g_lon').value||Math.abs(la)>90||Math.abs(lo)>180){$('#g_status').className='msg err';$('#g_status').textContent='Enter a valid latitude and longitude first.';return}
+ const l=L();Object.assign(l,{lat:la.toFixed(7),lon:lo.toFixed(7),alt:$('#g_alt').value||l.alt,acc:$('#g_acc').value,datum:$('#g_datum').value.trim(),gpsRaw:$('#g_raw').value.trim(),gpsSource:'gpsscreen',gpsTime:Date.now()});
+ if(gpsPhoto){gpsPhoto.lat=+la.toFixed(7);gpsPhoto.lon=+lo.toFixed(7)}save(l);$('#gpsDlg').close();fillSite();$('#gpsNote').textContent='Position saved from the GPS screen.'};
+$('#gpsShot').onchange=async e=>{const fl=e.target.files[0];e.target.value='';if(!fl||!L())return;
+ const blob=await shrink(fl,1800);const l=L(),p={id:uid(),name:'gps-screen.jpg',kind:'gps',added:Date.now()};
+ if(assets){try{const a=await assets.upload(blob);p.assetId=a.id;p.url=a.url||('/_blob/'+a.id)}catch(err){await idb.put(p.id,blob).catch(()=>{});p.local=true}}else{await idb.put(p.id,blob).catch(()=>{});p.local=true}
+ l.photos.push(p);save(l);renderPhotos($('#logPhotos'),l.photos,'log');readGps(blob,p)};
+
+/* ---------- tabs & boot ---------- */
+function tab(t){$$('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));$$('main section').forEach(s=>s.hidden=s.id!=='tab-'+t);if(t==='draw')draw();if(t==='export')drawFinal();lsSet('tab',t)}
+$$('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+function renderAll(){renderLogSel();if(cur&&logs[cur]){fillSite();renderUnits();draw()}}
+
+logs=lsAll();Object.values(logs).forEach(normLog);cur=lsGet('cur');if(!logs[cur])cur=Object.keys(logs)[0]||null;
+const fs0=lsGet('fscale');if(fs0)$('#fScale').value=fs0;
+const z=lsGet('zoom');if(z)$('#zoom').value=z;
+renderAll();tab(lsGet('tab')||'site');syncLabel();
+
+if(window.claude&&window.claude.use){
+ mode='cloud';setSync('Connecting…');
+ (async()=>{
+  const[d,a,dl,sm]=await Promise.all(['db','assets','downloads','sample'].map(n=>window.claude.use(n).catch(()=>null)));
+  db=d;assets=a;downloads=dl;
+  if(sm){try{const lim=await sm.limits();if(lim&&lim.images){sample=sm;$('#gpsShotBar').hidden=false;if(L())renderPhotos($('#logPhotos'),L().photos,'log')}}catch(e){}}
+  if(!db){mode='local';setSync('Saved on this device (account storage unavailable)');return}
+  (lsGet('pend')||[]).forEach(id=>logs[id]&&pending.add(id));
+  let first=true;const to=setTimeout(()=>{if(first)setSync('Account not reachable: saving on phone')},10000);
+  db.collection('logs').onSnapshot(snap=>{clearTimeout(to);
+   let changed=false;
+   for(const dsn of snap.docs){const r=dsn.data();if(!r||!r.id)continue;const loc=logs[r.id];
+    if(!loc||((r.updated||0)>(loc.updated||0)&&!pending.has(r.id))){logs[r.id]=normLog(JSON.parse(JSON.stringify(r)));lsSet('log.'+r.id,logs[r.id]);changed=true}}
+   if(first&&!snap.metadata?.fromCache){first=false;
+    // push local-only logs (made offline or before sync) up to the account
+    const remote=new Set(snap.docs.map(x=>x.id));for(const id in logs)if(!remote.has(id))pending.add(id);
+    for(const id of pending)push(id)}
+   if(!cur||!logs[cur])cur=Object.keys(logs)[0]||null;
+   if(changed&&!$('#uDlg').open){const a=document.activeElement;if(!(a&&a.matches('input,textarea,select')))renderAll();else renderLogSel()}
+   syncLabel()},err=>{setSync('Account sync error: saving on phone')});
+ })();
+}
+}
+</script>
+</body>
+</html>
